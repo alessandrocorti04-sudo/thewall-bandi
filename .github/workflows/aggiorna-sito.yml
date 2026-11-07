@@ -1,0 +1,48 @@
+# Ricostruisce il sito dal database Notion ogni mattina e lo pubblica su GitHub Pages.
+# Segreto richiesto: NOTION_TOKEN (Settings → Secrets and variables → Actions).
+name: Aggiorna sito bandi
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # ogni giorno alle 06:17 UTC (07:17 o 08:17 a Roma)
+  workflow_dispatch: {}     # pulsante "Run workflow" per aggiornare a mano
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Build dal database Notion
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.base_url }}
+        run: node build.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

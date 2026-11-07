@@ -1,0 +1,65 @@
+# THE WALL — Bandi d'arte
+
+Sito pubblico che mostra i bandi del database Notion **"Open call artisti — THE WALL"**.
+Ogni mattina si ricostruisce da solo: i bandi nuovi compaiono, quelli scaduti passano in archivio.
+
+## Come funziona
+
+```
+Task giornaliero di Claude  →  database Notion  →  GitHub Action (ogni mattina)  →  sito online
+  (trova e classifica i bandi)    (Stato ≠ Scartata)    (node build.mjs)               (GitHub Pages)
+```
+
+- Va sul sito ogni bando con **Stato diverso da "Scartata"** e scadenza da oggi in poi.
+- Per togliere un bando dal sito basta mettere **Stato → Scartata** in Notion: sparisce alla build successiva.
+- I bandi scaduti restano come pagina (con avviso "chiuso" e bandi simili) e finiscono in `/bandi-scaduti/`.
+
+## Categorie (colonne Notion)
+
+| Colonna | Valori | Sul sito |
+|---|---|---|
+| **Tipo** (una sola) | Premio e concorso · Residenza · Commissione e arte pubblica · Mostra e festival · Borsa e grant · Studio e spazi | pagine `/premi-e-concorsi/`, `/residenze-artistiche/`, … e filtro "Tipo" |
+| **Disciplina** (più valori) | Visual art · Street art · Fumetto e pop art · Scultura · Audio e sound art · Performance · Digitale e new media | pagine `/street-art/`, `/scultura/`, … e filtro "Disciplina" |
+| **Cosa offre** (più valori) | Denaro · Mostra · Residenza · Produzione coperta · Viaggio e alloggio · Visibilita | etichette sulle card |
+| **Limite di eta** | Under 30 · Under 35 · Under 40 · Nessun limite | pagina `/giovani-artisti/` e filtro |
+| **Ambito** | Italia · Internazionale | pagine `/bandi-italia/`, `/bandi-internazionali/` |
+| **Quota di iscrizione** | numero, 0 = gratis | pagina `/bandi-gratuiti/` e filtro "Gratis" |
+| **Scadenza** | data | contatore giorni, pagina `/in-scadenza/` |
+
+Le pagine per categoria servono a Google: chi cerca "residenze artistiche 2027" o "bandi street art" atterra direttamente sulla bacheca giusta.
+
+## Mettere il sito online (una volta sola, ~20 minuti)
+
+1. **Token Notion** — vai su <https://www.notion.so/profile/integrations> → *Nuova integrazione* → tipo *Interna*, nome "THE WALL sito", permesso **solo lettura contenuti**. Copia il token (inizia con `ntn_`).
+2. **Collega il database** — apri "Open call artisti — THE WALL" in Notion → `•••` in alto a destra → *Connessioni* → aggiungi "THE WALL sito".
+3. **Repository GitHub** — crea un repository (anche privato) e carica tutti i file di questa cartella.
+4. **Segreto** — nel repository: *Settings → Secrets and variables → Actions → New repository secret*, nome `NOTION_TOKEN`, valore il token del punto 1.
+5. **Pages** — *Settings → Pages → Source: GitHub Actions*.
+6. **Primo avvio** — *Actions → Aggiorna sito bandi → Run workflow*. Dopo un paio di minuti il sito è su `https://<utente>.github.io/<repository>/`.
+
+### Dominio proprio (consigliato per Google)
+*Settings → Pages → Custom domain*, poi in *Settings → Secrets and variables → Actions → Variables* crea `SITE_URL` con l'indirizzo completo (es. `https://bandi.thewall.it`). Serve per canonical, sitemap e feed.
+
+### Dopo la pubblicazione
+- Registra il sito su **Google Search Console** e invia `sitemap.xml`.
+- In `site.config.json` metti l'email a cui gli enti mandano le call (`"email"`): finché è vuota il pulsante "Pubblica una call" resta disattivato.
+
+## Lavorare in locale
+
+```bash
+node build.mjs                       # usa data/bandi.json (snapshot) se non c'è NOTION_TOKEN
+NOTION_TOKEN=ntn_xxx node build.mjs  # legge Notion e aggiorna lo snapshot
+python3 -m http.server -d dist 8000  # apri http://localhost:8000
+```
+
+Nessuna dipendenza da installare: serve solo Node 18 o superiore.
+
+## File
+
+- `build.mjs` — legge Notion, genera `dist/` (home, una pagina per bando, categorie, archivio, `sitemap.xml`, `robots.txt`, `feed.xml`, `bandi.json`).
+- `src/style.css`, `src/app.js` — stile (design system THE WALL) e filtri/ricerca lato browser.
+- `site.config.json` — URL del sito, email, ID del database Notion.
+- `data/bandi.json` — ultima copia dei dati, usata quando Notion non è raggiungibile.
+- `.github/workflows/aggiorna-sito.yml` — build e pubblicazione ogni giorno alle 06:17 UTC.
+
+Se Notion restituisce zero bandi (token sbagliato, database non collegato) la build si ferma e resta online la versione del giorno prima.
