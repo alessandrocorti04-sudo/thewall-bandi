@@ -153,6 +153,7 @@ function layout({ depth, title, description, canonical, body, jsonld = [], noind
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="${esc(description)}">
 ${noindex ? '<meta name="robots" content="noindex, follow">' : ''}
+${cfg.googleVerification ? `<meta name="google-site-verification" content="${esc(cfg.googleVerification)}">` : ''}
 <link rel="canonical" href="${esc(canonical)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="THE WALL">

@@ -5,5 +5,6 @@
   "notionDataSourceId": "17b5fdfa-f7ca-48ee-90ca-519b46693f89",
   "notionDatabaseId": "d3b8899ee1444a97b5cfa8eb03cb3d85",
   "timezone": "Europe/Rome",
-  "urgentDays": 7
+  "urgentDays": 7,
+  "googleVerification": ""
 }
