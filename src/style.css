@@ -1,4 +1,4 @@
-/* THE WALL — Bandi d'arte
+/* THE WALL — il muro delle opere e dei bandi d'arte
    Layout: un muro di mattoni (card 16px) su bianco galleria; l'arancio solo per marchio e scadenze vicine. */
 :root {
   --bg: #ffffff;
@@ -68,10 +68,10 @@ main, .site-foot, .nav { max-width: var(--max); margin-inline: auto; }
 .nav-links a { text-decoration: none; padding: 8px 12px; border-radius: 999px; font-size: 14px; color: var(--muted); }
 .nav-links a:hover, .nav-links a[aria-current] { color: var(--fg); background: var(--surface); }
 .nav-cta { text-decoration: none; background: var(--btn-bg); color: var(--btn-fg); padding: 9px 16px; border-radius: 999px; font: 600 13px/1 var(--body); white-space: nowrap; }
-@media (max-width: 760px) { .nav-links { display: none; } .nav-cta { margin-left: auto; } }
+@media (max-width: 760px) { .nav-cta { margin-left: auto; padding: 8px 12px; } }
 
 /* ---------- hero */
-.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: end; padding-block: 56px 40px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; align-items: center; padding-block: 56px 40px; }
 .hero-copy { display: grid; gap: 18px; min-width: 0; }
 .hero h1 { font-size: clamp(36px, 5.6vw, 64px); max-width: 15ch; }
 .lede { font-size: 18px; color: var(--muted); max-width: 60ch; }
@@ -213,3 +213,68 @@ main, .site-foot, .nav { max-width: var(--max); margin-inline: auto; }
 @media (max-width: 860px) { .foot-grid { grid-template-columns: 1fr 1fr; } .foot-about { grid-column: 1 / -1; } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+/* ================================================================ muro delle opere
+   Mattoni-opera in colonne (masonry): ogni immagine tiene le sue proporzioni, come quadri appesi a un muro bianco. */
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.band-note { font-size: 14px; color: var(--muted); }
+
+.works { columns: 4 240px; column-gap: 14px; }
+.work { display: block; break-inside: avoid; margin-bottom: 14px; text-decoration: none; }
+.work[hidden] { display: none !important; }
+.work-img { display: block; width: 100%; max-width: 100%; border-radius: 12px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+.work-img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.16,1,.3,1); }
+.work:hover .work-img img { transform: scale(1.03); }
+.work-cap { display: grid; gap: 1px; padding: 8px 2px 0; }
+.work-cap strong { font: 700 15px/1.3 var(--display); letter-spacing: -0.01em; }
+.work-cap span { font-size: 13px; color: var(--muted); }
+.work-filters { margin-bottom: 4px; }
+
+/* opere in evidenza nell'hero: un mattone grande e due accanto, didascalia sopra l'immagine come nella beta */
+.featured { display: grid; gap: 12px; min-width: 0; height: clamp(380px, 42vw, 560px); grid-template-rows: 1fr 1fr; grid-template-columns: 1fr; }
+.featured-2, .featured-3 { grid-template-columns: 1.25fr 1fr; }
+.featured-1 .work, .featured-2 .work, .featured-3 .work:first-child { grid-row: span 2; }
+.featured .work { position: relative; margin: 0; min-width: 0; min-height: 0; height: 100%; }
+.featured .work-img { aspect-ratio: auto !important; height: 100%; }
+.featured .work-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 14px 12px; border-radius: 0 0 12px 12px;
+  background: linear-gradient(to top, rgba(0,0,0,.62), rgba(0,0,0,0)); pointer-events: none; }
+.featured .work-cap strong { color: #fff; }
+.featured .work-cap span { color: rgba(255,255,255,.82); }
+
+.empty-wall { justify-items: start; text-align: left; padding: 28px; gap: 10px; }
+.empty-wall p { max-width: 60ch; }
+
+/* ================================================================ pagina opera */
+.opera { padding-block: 32px; display: grid; gap: 20px; }
+.opera-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.opera-fig { margin: 0; background: var(--surface); border-radius: var(--r-card); padding: clamp(12px, 3vw, 32px); display: grid; place-items: center; min-width: 0; }
+.opera-fig img { display: block; max-width: 100%; height: auto; max-height: 78vh; width: auto; object-fit: contain; box-shadow: 0 2px 4px rgba(0,0,0,.08), 0 18px 40px rgba(0,0,0,.12); }
+.opera-info { display: grid; gap: 14px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 90px); min-width: 0; }
+.opera-info h1 { font-size: clamp(28px, 3.6vw, 44px); overflow-wrap: anywhere; }
+.artist { font: 700 18px/1.3 var(--display); }
+.opera-desc { font-size: 17px; max-width: 52ch; }
+.opera-facts { margin: 0; }
+.opera-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 860px) {
+  .opera-grid { grid-template-columns: 1fr; gap: 20px; }
+  .opera-info { position: static; }
+  .featured { height: 420px; }
+}
+
+.btn-share { justify-content: center; }
+.facts .btn-share { width: 100%; }
+
+/* ================================================================ menu su telefono: link sotto il marchio, scorrevoli */
+@media (max-width: 760px) {
+  .nav { flex-wrap: wrap; border-radius: 22px; padding: 10px 12px 8px 16px; row-gap: 6px; }
+  .nav-links { display: flex; order: 3; width: 100%; margin-left: 0; overflow-x: auto; gap: 2px; margin-inline: -6px; }
+  .nav-links a { padding: 6px 10px; white-space: nowrap; }
+}
+@media (max-width: 600px) {
+  .works { columns: 2; column-gap: 10px; }
+  .work { margin-bottom: 10px; }
+  .work-cap strong { font-size: 14px; }
+  .work-cap span { font-size: 12px; }
+}
+
+.brick-title, .brick-ente { align-self: start; }

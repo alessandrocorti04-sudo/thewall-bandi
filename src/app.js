@@ -66,3 +66,42 @@
     apply();
   });
 })();
+
+// Filtro del muro delle opere per disciplina
+(function () {
+  var group = document.querySelector('[data-work-filters]');
+  var works = document.querySelector('[data-works]');
+  if (!group || !works) return;
+  group.addEventListener('click', function (e) {
+    var chip = e.target.closest('button.chip');
+    if (!chip) return;
+    var v = chip.dataset.v;
+    group.querySelectorAll('button.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c === chip)); });
+    works.querySelectorAll('.work').forEach(function (w) {
+      w.hidden = !!v && w.dataset.disc.split('|').indexOf(v) === -1;
+    });
+  });
+})();
+
+// Condividi: menu del telefono dove c'è, altrimenti copia il link
+(function () {
+  document.querySelectorAll('[data-share]').forEach(function (btn) {
+    var label = btn.textContent;
+    function done(text) {
+      btn.textContent = text;
+      setTimeout(function () { btn.textContent = label; }, 2200);
+    }
+    btn.addEventListener('click', function () {
+      var url = location.href.split('#')[0];
+      if (navigator.share) {
+        navigator.share({ title: btn.dataset.title || document.title, url: url }).catch(function () {});
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { done('Link copiato'); }, function () { done(url); });
+      } else {
+        done(url);
+      }
+    });
+  });
+})();

@@ -1,7 +1,19 @@
-# THE WALL — Bandi d'arte
+# THE WALL — il muro delle opere e dei bandi d'arte
 
-Sito pubblico che mostra i bandi del database Notion **"Open call artisti — THE WALL"**.
-Ogni mattina si ricostruisce da solo: i bandi nuovi compaiono, quelli scaduti passano in archivio.
+Sito pubblico con due parti, entrambe lette da Notion e ricostruite ogni mattina:
+
+- **Il muro** (home): le opere del database **"Opere — THE WALL"**, con una pagina per opera in `/opera/…/` che suggerisce i bandi aperti della stessa disciplina.
+- **I bandi** (`/bandi/` e pagine per categoria): il database **"Open call artisti — THE WALL"**. I bandi nuovi compaiono, quelli scaduti passano in archivio.
+
+## Come si pubblica un'opera
+
+1. In Notion apri **Opere — THE WALL** e aggiungi una riga.
+2. Compila Titolo, Artista, Disciplina, carica **una** immagine in "Immagine" (JPG o PNG, meglio sotto i 2 MB, almeno 1200 px sul lato lungo). Tecnica, Anno, Descrizione, Instagram sono facoltativi.
+3. Spunta **Consenso artista** solo quando l'artista ha dato il permesso scritto a pubblicare immagine e nome.
+4. Metti **Stato → Pubblicata**. Il mattino dopo l'opera è sul muro (o subito, con *Actions → Run workflow*).
+5. **In evidenza** = l'opera apre la home (le prime tre). Per togliere un'opera: **Stato → Ritirata**.
+
+Il database delle opere va collegato alla connessione Notion "THE WALL sito" una volta sola (`•••` → Connessioni). Se non è collegato, il sito esce lo stesso ma senza opere, e nel log di Actions compare un avviso.
 
 ## Come funziona
 

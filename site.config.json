@@ -1,10 +1,12 @@
 {
-  "siteName": "THE WALL — Bandi d'arte",
+  "siteName": "THE WALL",
   "siteUrl": "https://alessandrocorti04-sudo.github.io/thewall-bandi",
   "email": "",
   "notionDataSourceId": "17b5fdfa-f7ca-48ee-90ca-519b46693f89",
   "notionDatabaseId": "d3b8899ee1444a97b5cfa8eb03cb3d85",
   "timezone": "Europe/Rome",
   "urgentDays": 7,
-  "googleVerification": "hotsQSXYIR1sDIXL0yk2aGSigR2xVED33TMuiL5iqZ4"
+  "googleVerification": "hotsQSXYIR1sDIXL0yk2aGSigR2xVED33TMuiL5iqZ4",
+  "notionOpereDataSourceId": "4295aea6-db06-81ce-b6b1-000bd358689f",
+  "notionOpereDatabaseId": "4295aea6db0681dab1f4eaea580b1043"
 }
