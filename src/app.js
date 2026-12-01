@@ -36,7 +36,7 @@
     });
     sorted.forEach(function (b) { wall.appendChild(b); });
     if (countEl) countEl.textContent = shown;
-    if (labelEl) labelEl.textContent = shown === 1 ? 'bando aperto' : 'bandi aperti';
+    if (labelEl) labelEl.textContent = shown === 1 ? labelEl.dataset.one : labelEl.dataset.many;
     if (emptyEl) emptyEl.hidden = shown !== 0;
   }
 
@@ -98,7 +98,7 @@
         return;
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(function () { done('Link copiato'); }, function () { done(url); });
+        navigator.clipboard.writeText(url).then(function () { done(btn.dataset.copied || 'Link copiato'); }, function () { done(url); });
       } else {
         done(url);
       }

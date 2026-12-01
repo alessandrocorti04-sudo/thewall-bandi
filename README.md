@@ -15,6 +15,18 @@ Sito pubblico con due parti, entrambe lette da Notion e ricostruite ogni mattina
 
 Il database delle opere va collegato alla connessione Notion "THE WALL sito" una volta sola (`•••` → Connessioni). Se non è collegato, il sito esce lo stesso ma senza opere, e nel log di Actions compare un avviso.
 
+## Carica la tua opera (modulo per gli artisti)
+
+La pagina `/carica-la-tua-opera/` (e un blocco in home) manda gli artisti al **modulo Notion "Carica la tua opera"** del database Opere. Le risposte arrivano come righe nuove: si controllano, si spunta il consenso e si mette **Pubblicata**.
+
+Per accendere il pulsante: condividi il modulo con "Chiunque abbia il link", copia il link e incollalo in `site.config.json` → `"uploadFormUrl"`. Finché è vuoto il pulsante resta grigio con la scritta "il modulo apre a breve".
+
+## Italiano e inglese
+
+- Italiano alla radice (`/bandi/`), inglese sotto `/en/` (`/en/bandi/`): stessi indirizzi, con il pulsante **IT / EN** in alto che porta alla stessa pagina nell'altra lingua. Google riceve i collegamenti tra le due versioni (hreflang) e la sitemap le contiene tutte e due.
+- I testi fissi del sito sono in **`i18n.mjs`**: per cambiare una scritta si modifica lì, in tutte e due le lingue.
+- I contenuti in inglese vengono da colonne Notion apposite: **Cosa si ottiene EN** e **Chi puo partecipare EN** (bandi), **Descrizione EN** (opere). Se sono vuote la pagina inglese mostra il testo italiano con l'avviso "This summary is still in Italian".
+
 ## Come funziona
 
 ```

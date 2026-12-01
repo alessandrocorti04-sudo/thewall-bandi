@@ -18,6 +18,11 @@
   --body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r-card: 16px;
   --max: 1280px;
+  /* i colori dei mattoni: arancio THE WALL, giallo, rosa, cielo, menta, viola */
+  --c1: #ff5c00; --c2: #ffc21a; --c3: #ff5fa2; --c4: #3cb4ff; --c5: #2ec99a; --c6: #8b6cff;
+  --brick-plain: #ffffff; --mortar: #f1ebe6;
+  --on-accent: #1a1a1a;
+  --pattern: url("bricks-light.svg");
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -25,6 +30,8 @@
     --accent: #ff6a1a; --accent-hi: #ff9a5c; --accent-lo: #b84300; --accent-ink: #ff8a4d;
     --glass: rgba(17, 17, 17, 0.72); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.35);
     --btn-bg: #f2f2f2; --btn-fg: #111111; color-scheme: dark;
+    --c1: #ff6a1a; --c2: #f2b100; --c3: #f0488f; --c4: #2a9ae0; --c5: #22ae84; --c6: #7a5cf0; --brick-plain: #1f1d1c; --mortar: #0c0b0b;
+    --pattern: url("bricks-dark.svg");
   }
 }
 :root[data-theme="dark"] {
@@ -32,13 +39,15 @@
   --accent: #ff6a1a; --accent-hi: #ff9a5c; --accent-lo: #b84300; --accent-ink: #ff8a4d;
   --glass: rgba(17, 17, 17, 0.72); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.35);
   --btn-bg: #f2f2f2; --btn-fg: #111111; color-scheme: dark;
+    --c1: #ff6a1a; --c2: #f2b100; --c3: #f0488f; --c4: #2a9ae0; --c5: #22ae84; --c6: #7a5cf0; --brick-plain: #1f1d1c; --mortar: #0c0b0b;
+    --pattern: url("bricks-dark.svg");
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--fg);
+  margin: 0; background: var(--bg) var(--pattern) repeat; background-size: 462px auto; color: var(--fg);
   font: 300 16px/1.6 var(--body); -webkit-font-smoothing: antialiased;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -278,3 +287,83 @@ main, .site-foot, .nav { max-width: var(--max); margin-inline: auto; }
 }
 
 .brick-title, .brick-ente { align-self: start; }
+
+/* ================================================================ muro colorato (THE WALL)
+   Sfondo a mattoni pastello, hero su un muro di mattoni pieni, un colore per ogni tipo di bando. */
+.hero-home { display: block; position: relative; overflow: hidden; isolation: isolate; border-radius: 28px;
+  margin-top: 8px; padding: clamp(18px, 4vw, 48px); background: var(--mortar); }
+.hero-bricks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.hero-inner { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 40px); align-items: center; }
+.hero-card { background: var(--bg); border-radius: 22px; padding: clamp(20px, 3vw, 36px); box-shadow: 0 2px 6px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.14); }
+.hero-card h1 { font-size: clamp(32px, 4.6vw, 58px); }
+.hero-home .mini-wall .mini { background: var(--bg); }
+.hero-home .featured .work-img { box-shadow: 0 2px 6px rgba(0,0,0,.1), 0 18px 40px rgba(0,0,0,.18); }
+@media (max-width: 860px) { .hero-inner { grid-template-columns: 1fr; } .hero-home { border-radius: 22px; } }
+
+.tc-c1 { --tc: var(--c1); } .tc-c2 { --tc: var(--c2); } .tc-c3 { --tc: var(--c3); }
+.tc-c4 { --tc: var(--c4); } .tc-c5 { --tc: var(--c5); } .tc-c6 { --tc: var(--c6); }
+.brick[class*="tc-"], .mini[class*="tc-"] { border-top: 6px solid var(--tc); }
+.brick[class*="tc-"] .kicker::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--tc); margin-right: 6px; vertical-align: 1px; }
+.bando-head { background: var(--bg); border-radius: 24px; padding: clamp(20px, 3.5vw, 36px); border: 1px solid var(--line); }
+.bando-head[class*="tc-"]::before { content: ""; width: 64px; height: 12px; border-radius: 4px; background: var(--tc); }
+
+/* sezioni che stanno sopra lo sfondo a mattoni: un fondo pieno per leggere bene */
+.band-split, .facts, .bando-body, .opera-info, .closed-banner { background: var(--bg); }
+.bando-body { padding: clamp(16px, 3vw, 28px); border-radius: var(--r-card); border: 1px solid var(--line); }
+.hero-compact { background: var(--bg); border-radius: 24px; padding: clamp(20px, 3.5vw, 36px); margin-top: 8px; border: 1px solid var(--line); }
+.hero-crumbs { padding-block: 14px; }
+.crumbs { justify-self: start; background: var(--bg); padding: 6px 12px; border-radius: 10px; }
+.band-head h2, .band-head a, .band-note { background: var(--bg); padding: 4px 12px; border-radius: 10px; }
+.band-head h2 { margin-left: -12px; }
+.filters, .result, .empty, .work-cap { background: var(--bg); border-radius: 14px; }
+.filters { padding: 12px; }
+.result { justify-self: start; padding: 4px 10px; }
+.work-cap { padding: 8px 10px 9px; margin-top: 6px; border-radius: 10px; }
+.featured .work-cap { margin: 0; background: linear-gradient(to top, rgba(0,0,0,.62), rgba(0,0,0,0)); }
+.opera-info { padding: 20px; border-radius: var(--r-card); }
+
+/* cambio lingua */
+.lang { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font: 600 12px/1 var(--body); letter-spacing: .06em;
+  color: var(--muted); padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); }
+.lang .lang-on { color: var(--fg); }
+.lang .lang-sep { opacity: .5; }
+.lang:hover { border-color: var(--fg); color: var(--fg); }
+@media (max-width: 760px) { .lang { margin-left: auto; } .nav-cta { margin-left: 0; } }
+@media (max-width: 440px) { .nav { column-gap: 8px; } .nav-cta { padding: 8px 10px; font-size: 12px; } .lang { padding: 7px 9px; } .brand span { font-size: 15px; } .cube { width: 20px; height: 20px; } }
+
+/* carica la tua opera */
+.btn-accent { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.upload-card { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px);
+  background: var(--bg); border-radius: 24px; padding: clamp(20px, 4vw, 44px); box-shadow: var(--shadow); border: 1px solid var(--line);
+  position: relative; overflow: hidden; }
+.upload-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px;
+  background: linear-gradient(90deg, var(--c1) 0 16.6%, var(--c2) 0 33.3%, var(--c3) 0 50%, var(--c4) 0 66.6%, var(--c5) 0 83.3%, var(--c6) 0); }
+.upload-main { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.upload-main h1, .upload-main h2 { font-size: clamp(30px, 4.4vw, 52px); }
+.upload-lede { font-size: 17px; max-width: 54ch; color: var(--muted); }
+.steps { list-style: none; counter-reset: s; margin: 6px 0 0; padding: 0; display: grid; gap: 12px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; font-size: 15px; }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px;
+  font: 800 15px/1 var(--display); color: #1a1a1a; background: var(--c2); }
+.steps li:nth-child(1)::before { background: var(--c1); }
+.steps li:nth-child(3)::before { background: var(--c5); }
+.upload-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+.upload-cta small { font-size: 13px; color: var(--muted); max-width: 40ch; }
+.upload-rules { background: var(--surface); border-radius: 18px; padding: clamp(18px, 3vw, 28px); align-self: start; }
+.upload-rules h3 { font-size: 16px; margin-bottom: 12px; }
+.upload-rules ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.upload-rules li { padding-left: 22px; position: relative; font-size: 15px; }
+.upload-rules li::before { content: ""; position: absolute; left: 0; top: 7px; width: 12px; height: 8px; border-radius: 2px; background: var(--c4); }
+.upload-rules li:nth-child(2)::before { background: var(--c3); }
+.upload-rules li:nth-child(3)::before { background: var(--c6); }
+@media (max-width: 760px) { .upload-card { grid-template-columns: 1fr; } }
+
+.it-note { font-size: 13px; color: var(--muted); background: var(--surface); padding: 8px 12px; border-radius: 10px; justify-self: start; }
+
+/* piè di pagina su fondo pieno, con una fila di mattoni colorati */
+.site-foot { background: var(--bg); border: 1px solid var(--line); border-radius: 24px 24px 0 0; padding: 0 clamp(18px, 3vw, 32px) 28px; overflow: hidden; }
+.foot-bricks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 0 calc(-1 * clamp(18px, 3vw, 32px)); }
+.foot-bricks span { height: 10px; background: var(--c1); }
+.foot-bricks span:nth-child(2) { background: var(--c2); } .foot-bricks span:nth-child(3) { background: var(--c3); }
+.foot-bricks span:nth-child(4) { background: var(--c4); } .foot-bricks span:nth-child(5) { background: var(--c5); }
+.foot-bricks span:nth-child(6) { background: var(--c6); }

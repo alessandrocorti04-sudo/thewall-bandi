@@ -1,10 +1,12 @@
-// THE WALL — il muro delle opere e la bacheca dei bandi d'arte.
+// THE WALL — il muro delle opere e la bacheca dei bandi d'arte, in italiano e in inglese.
 // Genera il sito statico da due database Notion: "Opere — THE WALL" e "Open call artisti — THE WALL".
+// Italiano alla radice del sito, inglese in /en/. I testi dell'interfaccia sono in i18n.mjs.
 // Uso:  node build.mjs            (legge Notion se c'è NOTION_TOKEN, altrimenti data/bandi.json e data/opere.json)
 // Env:  NOTION_TOKEN, SITE_URL, PREVIEW=1 (link con index.html espliciti), TODAY=YYYY-MM-DD (test)
 
 import { readFile, writeFile, mkdir, rm, copyFile } from 'node:fs/promises';
 import path from 'node:path';
+import { T, TIPI, DISCIPLINE, SPECIALI, OFFRE, ETA, TIPO_SINGOLARE } from './i18n.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const OUT = path.join(ROOT, 'dist');
@@ -14,35 +16,8 @@ const PREVIEW = process.env.PREVIEW === '1';
 const TZ = cfg.timezone || 'Europe/Rome';
 const TODAY = process.env.TODAY || new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
 const EMAIL = (cfg.email || '').trim();
-
-// ---------------------------------------------------------------- categorie
-
-const TIPI = [
-  { key: 'Premio e concorso', slug: 'premi-e-concorsi', label: 'Premi e concorsi', h1: "Premi e concorsi d'arte aperti", intro: "Concorsi con premi in denaro, mostre per i vincitori o acquisizione dell'opera." },
-  { key: 'Residenza', slug: 'residenze-artistiche', label: 'Residenze', h1: 'Residenze artistiche aperte', intro: 'Periodi di lavoro in un altro luogo, spesso con studio, alloggio e una borsa.' },
-  { key: 'Commissione e arte pubblica', slug: 'arte-pubblica', label: 'Arte pubblica', h1: 'Commissioni e bandi di arte pubblica', intro: 'Opere su commissione per spazi pubblici, teatri e città, con fee e produzione pagate.' },
-  { key: 'Mostra e festival', slug: 'mostre-e-festival', label: 'Mostre e festival', h1: 'Call per mostre e festival', intro: 'Selezioni per esporre, presentare o andare in scena in festival e rassegne.' },
-  { key: 'Borsa e grant', slug: 'borse-e-grant', label: 'Borse e grant', h1: 'Borse e grant per artisti', intro: 'Contributi in denaro per sostenere la pratica o un progetto.' },
-  { key: 'Studio e spazi', slug: 'studi-e-spazi', label: 'Studi e spazi', h1: 'Studi e spazi per artisti', intro: 'Assegnazioni di studi e spazi di lavoro.' },
-];
-const DISCIPLINE = [
-  { key: 'Visual art', slug: 'pittura-e-arti-visive', label: 'Visual art', h1: 'Bandi di pittura, fotografia e arti visive' },
-  { key: 'Street art', slug: 'street-art', label: 'Street art', h1: 'Bandi di street art e muralismo' },
-  { key: 'Fumetto e pop art', slug: 'fumetto-e-illustrazione', label: 'Fumetto e pop art', h1: 'Bandi di fumetto, illustrazione e pop art' },
-  { key: 'Scultura', slug: 'scultura', label: 'Scultura', h1: 'Bandi di scultura e installazione' },
-  { key: 'Audio e sound art', slug: 'sound-art', label: 'Sound art', h1: 'Bandi di sound art e musica' },
-  { key: 'Performance', slug: 'performance-danza-teatro', label: 'Performance', h1: 'Bandi per performance, danza e teatro' },
-  { key: 'Digitale e new media', slug: 'arte-digitale', label: 'Arte digitale', h1: 'Bandi di arte digitale e new media' },
-];
-const discLabel = k => (DISCIPLINE.find(d => d.key === k) || { label: k }).label;
-const OFFRE_LABEL = { 'Denaro': 'Denaro', 'Mostra': 'Mostra', 'Residenza': 'Residenza', 'Produzione coperta': 'Produzione pagata', 'Viaggio e alloggio': 'Viaggio e alloggio', 'Visibilita': 'Visibilità' };
-const SPECIALI = [
-  { slug: 'bandi-gratuiti', label: 'Gratuiti', h1: "Bandi d'arte gratuiti", intro: 'Nessuna quota di iscrizione.', test: b => b.quota === 0 },
-  { slug: 'bandi-italia', label: 'In Italia', h1: "Bandi d'arte in Italia", intro: 'Promossi da enti italiani o con sede in Italia.', test: b => b.ambito === 'Italia' },
-  { slug: 'bandi-internazionali', label: 'Internazionali', h1: 'Open call internazionali aperte agli artisti italiani', intro: 'Bandi esteri a cui si può candidare chi vive in Italia.', test: b => b.ambito === 'Internazionale' },
-  { slug: 'giovani-artisti', label: 'Giovani artisti', h1: 'Bandi per giovani artisti under 30, 35 e 40', intro: 'Bandi con un limite di età.', test: b => b.eta && b.eta !== 'Nessun limite' },
-  { slug: 'in-scadenza', label: 'In scadenza', h1: "Bandi d'arte in scadenza nei prossimi 14 giorni", intro: 'Da preparare subito.', test: b => b.giorni !== null && b.giorni <= 14 },
-];
+const FORM = (cfg.uploadFormUrl || '').trim();
+const LANGS = ['it', 'en'];
 
 // ---------------------------------------------------------------- Notion
 
@@ -88,7 +63,9 @@ function mapBando(page) {
     scadenza: p['Scadenza']?.date?.start?.slice(0, 10) || null,
     quota: typeof p['Quota di iscrizione']?.number === 'number' ? p['Quota di iscrizione'].number : null,
     premio: txt(p['Cosa si ottiene']?.rich_text),
+    premioEn: txt(p['Cosa si ottiene EN']?.rich_text),
     chi: txt(p['Chi puo partecipare']?.rich_text),
+    chiEn: txt(p['Chi puo partecipare EN']?.rich_text),
     link: p['Link']?.url || null,
     stato: p['Stato']?.status?.name || p['Stato']?.select?.name || null,
     tipo: p['Tipo']?.select?.name || null,
@@ -111,6 +88,7 @@ function mapOpera(page) {
     tecnica: txt(p['Tecnica']?.rich_text),
     anno: typeof p['Anno']?.number === 'number' ? p['Anno'].number : null,
     descrizione: txt(p['Descrizione']?.rich_text),
+    descrizioneEn: txt(p['Descrizione EN']?.rich_text),
     consenso: p['Consenso artista']?.checkbox === true,
     evidenza: p['In evidenza']?.checkbox === true,
     stato: p['Stato']?.status?.name || null,
@@ -152,9 +130,7 @@ async function loadOpere(token) {
 // ---------------------------------------------------------------- immagini
 
 function imageSize(buf) {
-  // PNG
   if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47) return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
-  // JPEG: cerca il marcatore SOF
   if (buf[0] === 0xff && buf[1] === 0xd8) {
     let i = 2;
     while (i < buf.length - 9) {
@@ -164,7 +140,6 @@ function imageSize(buf) {
       i += 2 + buf.readUInt16BE(i + 2);
     }
   }
-  // WebP (VP8X / VP8 / VP8L)
   if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
     const k = buf.toString('ascii', 12, 16);
     if (k === 'VP8X') return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
@@ -190,12 +165,54 @@ async function prepareImage(o) {
   } else if (o.file) {
     buf = await readFile(path.join(ROOT, o.file));
   } else return null;
-  const ext = extFor(buf, ct);
-  const rel = `img/opere/${o.slug}.${ext}`;
+  const rel = `img/opere/${o.slug}.${extFor(buf, ct)}`;
   await mkdir(path.join(OUT, 'img', 'opere'), { recursive: true });
   await writeFile(path.join(OUT, rel), buf);
   if (buf.length > 3 * 1024 * 1024) console.warn(`Immagine pesante (${(buf.length / 1048576).toFixed(1)} MB): "${o.titolo}". Meglio sotto i 2 MB.`);
   return { src: rel, ...imageSize(buf) };
+}
+
+// ---------------------------------------------------------------- il muro colorato
+// Mattoni sfalsati (running bond) disegnati in SVG con colori scelti da un generatore deterministico,
+// così il muro è uguale a ogni build ma non sembra un motivo ripetuto.
+
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// Muro dell'hero: colori presi dai token del CSS, così segue il tema chiaro/scuro.
+function heroWall() {
+  const W = 120, H = 52, G = 8, cols = 13, rows = 9, r = rng(222);
+  const fills = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)'];
+  let rects = '';
+  for (let y = 0; y < rows; y++) {
+    const off = y % 2 ? -W / 2 : 0;
+    for (let x = 0; x < cols + 1; x++) {
+      const v = r();
+      const fill = v < 0.34 ? 'var(--brick-plain)' : fills[Math.floor(r() * fills.length)];
+      rects += `<rect x="${off + x * (W + G)}" y="${y * (H + G)}" width="${W}" height="${H}" rx="6" fill="${fill}"/>`;
+    }
+  }
+  return `<svg class="hero-bricks" viewBox="0 0 ${cols * (W + G)} ${rows * (H + G)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${rects}</svg>`;
+}
+
+// Motivo di sfondo della pagina: un riquadro di mattoni pastello che si ripete senza giunture.
+function patternTile(dark) {
+  const W = 72, H = 30, G = 5, cols = 6, rows = 8, r = rng(dark ? 77 : 41);
+  const bg = dark ? '#141313' : '#fffaf5';
+  const pal = dark
+    ? ['#1c1a19', '#1c1a19', '#1c1a19', '#2b1c14', '#2a2414', '#2a1823', '#152230', '#142621', '#1f1a30']
+    : ['#ffffff', '#ffffff', '#ffffff', '#ffe5d6', '#fff1cc', '#ffe0ee', '#dcf1ff', '#d8f5eb', '#ebe5ff'];
+  const tw = cols * (W + G), th = rows * (H + G);
+  let s = `<rect width="${tw}" height="${th}" fill="${bg}"/>`;
+  for (let y = 0; y < rows; y++) {
+    const off = y % 2 ? (W + G) / 2 : 0;
+    for (let x = 0; x < cols; x++) {
+      const c = pal[Math.floor(r() * pal.length)];
+      const px = off + x * (W + G);
+      s += `<rect x="${px}" y="${y * (H + G)}" width="${W}" height="${H}" rx="4" fill="${c}"/>`;
+      if (px + W > tw) s += `<rect x="${px - tw}" y="${y * (H + G)}" width="${W}" height="${H}" rx="4" fill="${c}"/>`;
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${tw}" height="${th}" viewBox="0 0 ${tw} ${th}">${s}</svg>`;
 }
 
 // ---------------------------------------------------------------- utilità
@@ -209,30 +226,50 @@ function slugFor(title, id) {
 }
 const dayMs = 86400000;
 const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / dayMs);
-const fmtDate = (iso, opts = { day: 'numeric', month: 'long', year: 'numeric' }) =>
-  new Intl.DateTimeFormat('it-IT', { ...opts, timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
-const fmtShort = iso => fmtDate(iso, { day: 'numeric', month: 'short' });
-const quotaLabel = q => q === null || q === undefined ? 'Quota n.d.' : q === 0 ? 'Gratis' : `€${String(q).replace('.', ',')}`;
-const cut = (s, n) => s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '') + '…';
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const cut = (s, n) => !s || s.length <= n ? (s || '') : s.slice(0, n).replace(/\s+\S*$/, '') + '…';
 
-// link relativi: funzionano su dominio, sottocartella GitHub Pages e anteprima
-function href(fromDepth, target) {
-  const up = '../'.repeat(fromDepth);
-  if (target === '') return up + (PREVIEW ? 'index.html' : (up ? '' : './'));
-  if (/\.[a-z]+$/.test(target)) return up + target;
-  return up + target + '/' + (PREVIEW ? 'index.html' : '');
+// Percorsi. Le pagine inglesi vivono sotto /en/, i file condivisi (css, js, immagini) restano alla radice.
+const pagePath = (lang, target) => lang === 'en' ? (target ? `en/${target}` : 'en') : target;
+function href(depth, full) {
+  const up = '../'.repeat(depth);
+  if (full === '') return up + (PREVIEW ? 'index.html' : (up ? '' : './'));
+  return up + full + '/' + (PREVIEW ? 'index.html' : '');
 }
-const abs = target => `${SITE}/${target ? target + '/' : ''}`;
+const asset = (depth, p) => '../'.repeat(depth) + p;
+const abs = (lang, target) => { const p = pagePath(lang, target); return `${SITE}/${p ? p + '/' : ''}`; };
+
+// Un contesto per pagina: lingua, profondità, e le funzioni che ne dipendono.
+function ctx(lang, baseDepth) {
+  const t = T[lang];
+  const depth = baseDepth + (lang === 'en' ? 1 : 0);
+  return {
+    lang, t, depth,
+    u: target => href(depth, pagePath(lang, target)),
+    a: p => asset(depth, p),
+    date: (iso, opts = { day: 'numeric', month: 'long', year: 'numeric' }) => new Intl.DateTimeFormat(t.locale, { ...opts, timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')),
+    short: iso => new Intl.DateTimeFormat(t.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')),
+    tipo: k => { const x = TIPI.find(z => z.key === k); return x ? x[lang].label : k; },
+    tipo1: k => TIPO_SINGOLARE[lang](k),
+    disc: k => { const d = DISCIPLINE.find(x => x.key === k); return d ? d[lang].label : k; },
+    offre: k => OFFRE[lang][k] || k,
+    eta: k => ETA[lang][k] || k,
+    ambito: k => k === 'Italia' ? t.italy : t.intl,
+    quota: q => q === null || q === undefined ? t.feeNA : q === 0 ? t.free : `€${lang === 'it' ? String(q).replace('.', ',') : q}`,
+  };
+}
 
 // ---------------------------------------------------------------- template
 
-const BRAND_SVG = `<svg class="cube" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 9.5v13L16 30 3 22.5v-13Z" fill="var(--accent)"/><path d="M16 2 29 9.5 16 17 3 9.5Z" fill="var(--accent-hi)"/><path d="M16 17v13L3 22.5v-13Z" fill="var(--accent-lo)"/></svg>`;
+const BRAND_SVG = `<svg class="cube" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 9.5v13L16 30 3 22.5v-13Z" fill="var(--c1)"/><path d="M16 2 29 9.5 16 17 3 9.5Z" fill="var(--accent-hi)"/><path d="M16 17v13L3 22.5v-13Z" fill="var(--accent-lo)"/></svg>`;
 
-function layout({ depth, title, description, canonical, body, jsonld = [], noindex = false, active = '', image = null }) {
-  const nav = [['', 'Il muro'], ['bandi', 'Bandi'], ['in-scadenza', 'In scadenza']];
+// here = percorso della pagina relativo alla radice della lingua: serve per canonical, hreflang e il cambio lingua.
+function layout(c, { title, description, path: here, body, jsonld = [], noindex = false, active = '', image = null }) {
+  const { t, lang } = c;
+  const other = t.other;
+  const nav = [['', t.nav.wall], ['bandi', t.nav.bandi], ['in-scadenza', t.nav.soon]];
+  const altHref = href(c.depth, pagePath(other, here));
   return `<!doctype html>
-<html lang="it">
+<html lang="${t.htmlLang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -241,81 +278,89 @@ function layout({ depth, title, description, canonical, body, jsonld = [], noind
 <meta name="description" content="${esc(description)}">
 ${noindex ? '<meta name="robots" content="noindex, follow">' : ''}
 ${cfg.googleVerification ? `<meta name="google-site-verification" content="${esc(cfg.googleVerification)}">` : ''}
-<link rel="canonical" href="${esc(canonical)}">
+<link rel="canonical" href="${esc(abs(lang, here))}">
+<link rel="alternate" hreflang="it" href="${esc(abs('it', here))}">
+<link rel="alternate" hreflang="en" href="${esc(abs('en', here))}">
+<link rel="alternate" hreflang="x-default" href="${esc(abs('it', here))}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="THE WALL">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${esc(canonical)}">
-<meta property="og:locale" content="it_IT">
+<meta property="og:url" content="${esc(abs(lang, here))}">
+<meta property="og:locale" content="${t.ogLocale}">
 ${image ? `<meta property="og:image" content="${esc(SITE + '/' + image)}">` : ''}
-<link rel="icon" href="${href(depth, 'favicon.svg')}" type="image/svg+xml">
-<link rel="alternate" type="application/rss+xml" title="Nuovi bandi d'arte — THE WALL" href="${href(depth, 'feed.xml')}">
+<link rel="icon" href="${c.a('favicon.svg')}" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="${esc(t.feedTitle)}" href="${c.a(lang === 'en' ? 'en/feed.xml' : 'feed.xml')}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="${href(depth, 'assets/style.css')}">
+<link rel="stylesheet" href="${c.a('assets/style.css')}">
 ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>
-<a class="skip" href="#contenuto">Vai al contenuto</a>
+<a class="skip" href="#contenuto">${t.skip}</a>
 <header class="site-head">
-  <nav class="nav" aria-label="Principale">
-    <a class="brand" href="${href(depth, '')}">${BRAND_SVG}<span>THE WALL</span></a>
+  <nav class="nav" aria-label="${lang === 'en' ? 'Main' : 'Principale'}">
+    <a class="brand" href="${c.u('')}">${BRAND_SVG}<span>THE WALL</span></a>
     <div class="nav-links">
-      ${nav.map(([t, l]) => `<a href="${href(depth, t)}"${active === t ? ' aria-current="page"' : ''}>${l}</a>`).join('')}
+      ${nav.map(([tg, l]) => `<a href="${c.u(tg)}"${active === tg ? ' aria-current="page"' : ''}>${l}</a>`).join('')}
     </div>
-    ${EMAIL ? `<a class="nav-cta" href="${href(depth, '')}#partecipa">Porta la tua opera</a>` : ''}
+    <a class="lang" href="${altHref}" hreflang="${other}" aria-label="${esc(t.switchAria)}" data-lang="${other}"><span class="lang-on">${lang.toUpperCase()}</span><span class="lang-sep" aria-hidden="true">/</span><span>${t.switchShort}</span></a>
+    <a class="nav-cta" href="${c.u('carica-la-tua-opera')}">${t.nav.upload}</a>
   </nav>
 </header>
 <main id="contenuto">
 ${body}
 </main>
-${footer(depth)}
-<script src="${href(depth, 'assets/app.js')}" defer></script>
+${footer(c)}
+<script src="${c.a('assets/app.js')}" defer></script>
 </body>
 </html>`;
 }
 
-function footer(depth) {
-  const col = (title, items) => `<div><h2>${title}</h2><ul>${items.map(([s, l]) => `<li><a href="${href(depth, s)}">${esc(l)}</a></li>`).join('')}</ul></div>`;
+function footer(c) {
+  const { t, lang } = c;
+  const col = (title, items) => `<div><h2>${title}</h2><ul>${items.map(([s, l]) => `<li><a href="${c.u(s)}">${esc(l)}</a></li>`).join('')}</ul></div>`;
   return `<footer class="site-foot">
+  <div class="foot-bricks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <div class="foot-grid">
     <div class="foot-about">
-      <a class="brand" href="${href(depth, '')}">${BRAND_SVG}<span>THE WALL</span></a>
-      <p>Un muro bianco per l'arte fatta da persone, e i bandi per farla crescere. Leave your mark.</p>
-      <p class="foot-meta">Aggiornato il ${fmtDate(TODAY)}. I bandi sono riassunti dai testi ufficiali: prima di candidarti controlla sempre requisiti e scadenze sul sito dell'ente. Le opere sono pubblicate con il consenso dei loro autori, che ne restano proprietari.</p>
+      <a class="brand" href="${c.u('')}">${BRAND_SVG}<span>THE WALL</span></a>
+      <p>${t.footAbout}</p>
+      <p class="foot-meta">${t.footMeta(c.date(TODAY))}</p>
     </div>
-    ${col('Il sito', [['', 'Il muro'], ['bandi', 'Tutti i bandi'], ...SPECIALI.map(s => [s.slug, s.label]), ['bandi-scaduti', 'Archivio scaduti']])}
-    ${col('Bandi per tipo', TIPI.map(t => [t.slug, t.label]))}
-    ${col('Bandi per disciplina', DISCIPLINE.map(d => [d.slug, d.label]))}
+    ${col(t.footSite, [['', t.nav.wall], ['carica-la-tua-opera', t.nav.upload], ['bandi', t.allBandi], ...SPECIALI.map(s => [s.slug, s[lang].label]), ['bandi-scaduti', t.archive]])}
+    ${col(t.footTipo, TIPI.map(x => [x.slug, x[lang].label]))}
+    ${col(t.footDisc, DISCIPLINE.map(d => [d.slug, d[lang].label]))}
   </div>
-  <p class="foot-legal">© ${TODAY.slice(0, 4)} THE WALL · <a href="${href(depth, 'feed.xml')}">Feed RSS dei bandi</a> · <a href="${href(depth, 'bandi.json')}">Dati aperti (JSON)</a></p>
+  <p class="foot-legal">© ${TODAY.slice(0, 4)} THE WALL · <a href="${c.a(lang === 'en' ? 'en/feed.xml' : 'feed.xml')}">${t.feed}</a> · <a href="${c.a('bandi.json')}">${t.openData}</a></p>
 </footer>`;
 }
 
 // ---- mattone bando
 
-function countdown(b) {
-  if (b.giorni === null) return `<span class="count"><b>—</b><small>senza data</small></span>`;
-  if (b.giorni < 0) return `<span class="count is-closed"><b>chiuso</b><small>${fmtShort(b.scadenza)}</small></span>`;
-  if (b.giorni === 0) return `<span class="count is-urgent"><b>oggi</b><small>ultimo giorno</small></span>`;
-  return `<span class="count${b.giorni <= cfg.urgentDays ? ' is-urgent' : ''}"><b>${b.giorni}</b><small>${b.giorni === 1 ? 'giorno' : 'giorni'} · ${fmtShort(b.scadenza)}</small></span>`;
+function countdown(c, b) {
+  const { t } = c;
+  if (b.giorni === null) return `<span class="count"><b>—</b><small>${t.noDate}</small></span>`;
+  if (b.giorni < 0) return `<span class="count is-closed"><b>${t.closedW}</b><small>${c.short(b.scadenza)}</small></span>`;
+  if (b.giorni === 0) return `<span class="count is-urgent"><b>${t.today}</b><small>${t.lastDay}</small></span>`;
+  return `<span class="count${b.giorni <= cfg.urgentDays ? ' is-urgent' : ''}"><b>${b.giorni}</b><small>${b.giorni === 1 ? t.day : t.days} · ${c.short(b.scadenza)}</small></span>`;
 }
 
-function brick(b, depth) {
-  const text = [b.titolo, b.ente, ...b.discipline, b.tipo, b.premio].join(' ').toLowerCase();
-  const offre = b.offre.slice(0, 3).map(o => `<span class="tag">${esc(OFFRE_LABEL[o] || o)}</span>`).join('');
-  return `<a class="brick" href="${href(depth, 'bando/' + b.slug)}"
+function brick(c, b) {
+  const text = [b.titolo, b.ente, ...b.discipline.map(c.disc), c.tipo(b.tipo), c.lang === 'en' ? (b.premioEn || b.premio) : b.premio].join(' ').toLowerCase();
+  const tipo = TIPI.find(x => x.key === b.tipo);
+  const offre = b.offre.slice(0, 3).map(o => `<span class="tag">${esc(c.offre(o))}</span>`).join('');
+  return `<a class="brick ${tipo ? 'tc-' + tipo.color : ''}" href="${c.u('bando/' + b.slug)}"
   data-tipo="${esc(b.tipo || '')}" data-disc="${esc(b.discipline.join('|'))}" data-gratis="${b.quota === 0 ? 1 : 0}"
   data-ambito="${esc(b.ambito || '')}" data-giovani="${b.eta && b.eta !== 'Nessun limite' ? 1 : 0}"
   data-scad="${b.scadenza || '9999-12-31'}" data-added="${b.segnalata || ''}" data-text="${esc(text)}">
-  <span class="brick-top"><span class="kicker">${esc(b.tipo || 'Open call')}</span>${countdown(b)}</span>
+  <span class="brick-top"><span class="kicker">${esc(b.tipo ? c.tipo1(b.tipo) : c.t.openCall)}</span>${countdown(c, b)}</span>
   <span class="brick-title">${esc(b.titolo)}</span>
   <span class="brick-ente">${esc(cut(b.ente, 90))}</span>
   <span class="brick-foot">
-    <span class="tag tag-strong">${quotaLabel(b.quota)}</span>
-    <span class="tag">${b.ambito === 'Italia' ? 'Italia' : 'Internazionale'}</span>
+    <span class="tag tag-strong">${c.quota(b.quota)}</span>
+    <span class="tag">${c.ambito(b.ambito)}</span>
     ${b.eta && b.eta !== 'Nessun limite' ? `<span class="tag">${esc(b.eta)}</span>` : ''}
     ${offre}
   </span>
@@ -324,318 +369,356 @@ function brick(b, depth) {
 
 // ---- mattone opera
 
-function work(o, depth, { big = false } = {}) {
-  const alt = `${o.titolo}${o.artista ? ', di ' + o.artista : ''}`;
-  return `<a class="work${big ? ' work-big' : ''}" href="${href(depth, 'opera/' + o.slug)}" data-disc="${esc(o.discipline.join('|'))}">
-  <span class="work-img" style="aspect-ratio:${o.img.w} / ${o.img.h}"><img src="${href(depth, o.img.src)}" alt="${esc(alt)}" width="${o.img.w}" height="${o.img.h}" loading="${big ? 'eager' : 'lazy'}" decoding="async"></span>
-  <span class="work-cap"><strong>${esc(o.titolo)}</strong><span>${esc(o.artista || 'Artista anonimo')}${o.discipline[0] ? ' · ' + esc(discLabel(o.discipline[0])) : ''}</span></span>
+function work(c, o, { big = false } = {}) {
+  const alt = `${o.titolo}${o.artista ? ', ' + c.t.by + ' ' + o.artista : ''}`;
+  return `<a class="work${big ? ' work-big' : ''}" href="${c.u('opera/' + o.slug)}" data-disc="${esc(o.discipline.join('|'))}">
+  <span class="work-img" style="aspect-ratio:${o.img.w} / ${o.img.h}"><img src="${c.a(o.img.src)}" alt="${esc(alt)}" width="${o.img.w}" height="${o.img.h}" loading="${big ? 'eager' : 'lazy'}" decoding="async"></span>
+  <span class="work-cap"><strong>${esc(o.titolo)}</strong><span>${esc(o.artista || c.t.anon)}${o.discipline[0] ? ' · ' + esc(c.disc(o.discipline[0])) : ''}</span></span>
 </a>`;
 }
 
-function worksWall(list, depth, { filters = true } = {}) {
+function worksWall(c, list, { filters = true } = {}) {
   const present = DISCIPLINE.filter(d => list.some(o => o.discipline.includes(d.key)));
-  return `${filters && present.length > 1 ? `<div class="fgroup work-filters" role="group" aria-label="Filtra le opere per disciplina" data-work-filters>
-    <button type="button" class="chip" data-v="" aria-pressed="true">Tutte</button>
-    ${present.map(d => `<button type="button" class="chip" data-v="${esc(d.key)}" aria-pressed="false">${esc(d.label)}</button>`).join('')}
+  return `${filters && present.length > 1 ? `<div class="fgroup work-filters" role="group" aria-label="${c.t.worksFilterAria}" data-work-filters>
+    <button type="button" class="chip" data-v="" aria-pressed="true">${c.t.allF}</button>
+    ${present.map(d => `<button type="button" class="chip" data-v="${esc(d.key)}" aria-pressed="false">${esc(d[c.lang].label)}</button>`).join('')}
   </div>` : ''}
 <div class="works" data-works>
-${list.map(o => work(o, depth)).join('\n')}
+${list.map(o => work(c, o)).join('\n')}
 </div>`;
 }
 
 // ---- filtri bandi
 
-function filters(list, { tipo = true, disc = true } = {}) {
+function filters(c, list, { tipo = true, disc = true } = {}) {
+  const { t, lang } = c;
   const present = (key, vals) => vals.filter(v => list.some(b => key === 'tipo' ? b.tipo === v.key : b.discipline.includes(v.key)));
   const group = (label, vals, attr) => `<div class="fgroup" role="group" aria-label="${label}">
     <span class="flabel">${label}</span>
-    <button type="button" class="chip" data-f="${attr}" data-v="" aria-pressed="true">Tutti</button>
-    ${vals.map(v => `<button type="button" class="chip" data-f="${attr}" data-v="${esc(v.key)}" aria-pressed="false">${esc(v.label)}</button>`).join('')}
+    <button type="button" class="chip" data-f="${attr}" data-v="" aria-pressed="true">${t.all}</button>
+    ${vals.map(v => `<button type="button" class="chip" data-f="${attr}" data-v="${esc(v.key)}" aria-pressed="false">${esc(v[lang].label)}</button>`).join('')}
   </div>`;
   return `<div class="filters" data-filters>
   <div class="frow">
-    <label class="search" for="q"><span class="sr">Cerca un bando</span>
+    <label class="search" for="q"><span class="sr">${t.searchLabel}</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Cerca: murales, fotografia, Parigi, residenza…" autocomplete="off">
+      <input id="q" type="search" placeholder="${esc(t.searchPh)}" autocomplete="off">
     </label>
     <div class="toggles">
-      <button type="button" class="chip toggle" data-t="gratis" aria-pressed="false">Gratis</button>
-      <button type="button" class="chip toggle" data-t="italia" aria-pressed="false">In Italia</button>
-      <button type="button" class="chip toggle" data-t="giovani" aria-pressed="false">Con limite d'età</button>
+      <button type="button" class="chip toggle" data-t="gratis" aria-pressed="false">${t.fFree}</button>
+      <button type="button" class="chip toggle" data-t="italia" aria-pressed="false">${t.fItaly}</button>
+      <button type="button" class="chip toggle" data-t="giovani" aria-pressed="false">${t.fYoung}</button>
     </div>
-    <label class="sort" for="ordina">Ordina
-      <select id="ordina"><option value="scad">Scadenza più vicina</option><option value="added">Ultimi aggiunti</option></select>
+    <label class="sort" for="ordina">${t.sort}
+      <select id="ordina"><option value="scad">${t.sortDeadline}</option><option value="added">${t.sortAdded}</option></select>
     </label>
   </div>
-  ${tipo ? group('Tipo', present('tipo', TIPI), 'tipo') : ''}
-  ${disc ? group('Disciplina', present('disc', DISCIPLINE), 'disc') : ''}
+  ${tipo ? group(t.gTipo, present('tipo', TIPI), 'tipo') : ''}
+  ${disc ? group(t.gDisc, present('disc', DISCIPLINE), 'disc') : ''}
 </div>`;
 }
 
-function bandiWall(list, depth, opts) {
-  return `${filters(list, opts)}
-<p class="result" aria-live="polite"><span data-count>${list.length}</span> <span data-count-label>${list.length === 1 ? 'bando aperto' : 'bandi aperti'}</span></p>
+function bandiWall(c, list, opts) {
+  const { t } = c;
+  return `${filters(c, list, opts)}
+<p class="result" aria-live="polite"><span data-count>${list.length}</span> <span data-count-label data-one="${esc(t.oneOpen)}" data-many="${esc(t.manyOpen)}">${list.length === 1 ? t.oneOpen : t.manyOpen}</span></p>
 <div class="wall" data-wall>
-${list.map(b => brick(b, depth)).join('\n')}
+${list.map(b => brick(c, b)).join('\n')}
 </div>
 <div class="empty" data-empty hidden>
-  <p><strong>Nessun bando con questi filtri.</strong> Togli un filtro oppure cerca con un'altra parola.</p>
-  <button type="button" class="btn btn-ghost" data-reset>Mostra tutti i bandi</button>
+  <p>${t.emptyFilter}</p>
+  <button type="button" class="btn btn-ghost" data-reset>${t.resetBtn}</button>
 </div>`;
 }
 
-const RULES = `<div class="rules">
-    <h3>Come scegliamo i bandi</h3>
-    <p>Ogni bando è controllato sulla pagina ufficiale dell'ente. Non mettiamo sul muro:</p>
-    <ul>
-      <li>Call il cui unico premio è una mostra online o un catalogo a pagamento.</li>
-      <li>Quote sopra i 50 euro senza premio in denaro, mostra fisica o residenza vera.</li>
-      <li>Concorsi che chiedono di cedere i diritti o la proprietà dell'opera per partecipare.</li>
-      <li>Bandi senza un ente riconoscibile dietro.</li>
-    </ul>
+function rulesBlock(c) {
+  return `<div class="rules">
+    <h3>${c.t.rulesH}</h3>
+    <p>${c.t.rulesP}</p>
+    <ul>${c.t.rules.map(r => `<li>${r}</li>`).join('')}</ul>
   </div>`;
+}
+
+// ---- sezione "Carica la tua opera" (home e pagina dedicata)
+
+function uploadBlock(c, { headingTag = 'h2', id = 'carica' } = {}) {
+  const { t } = c;
+  return `<section class="band upload" id="${id}" aria-labelledby="${id}-t">
+  <div class="upload-card">
+    <div class="upload-main">
+      <p class="eyebrow">${t.upEyebrow}</p>
+      <${headingTag} id="${id}-t">${t.upH}</${headingTag}>
+      <p class="upload-lede">${t.upLede}</p>
+      <ol class="steps">${t.upSteps.map(s => `<li>${s}</li>`).join('')}</ol>
+      ${FORM
+        ? `<p class="upload-cta"><a class="btn btn-accent" href="${esc(FORM)}" target="_blank" rel="noopener">${t.upBtn} <span aria-hidden="true">↗</span></a>${t.upFormNote ? `<small>${t.upFormNote}</small>` : ''}</p>`
+        : `<p class="upload-cta"><span class="btn btn-ghost" aria-disabled="true">${t.upBtn}</span><small>${t.upPending}</small></p>`}
+    </div>
+    <div class="upload-rules">
+      <h3>${t.upRulesH}</h3>
+      <ul>${t.upRules.map(r => `<li>${r}</li>`).join('')}</ul>
+    </div>
+  </div>
+</section>`;
+}
 
 // ---------------------------------------------------------------- pagine
 
-function homePage(open, opere) {
+function homePage(c, open, opere) {
+  const { t, lang } = c;
   const urgent = open.filter(b => b.giorni !== null && b.giorni <= cfg.urgentDays);
   const soon = open.slice(0, 8);
   const ev = opere.filter(o => o.evidenza);
   const featured = (ev.length ? ev : opere).slice(0, 3);
-  const tipiCount = TIPI.map(t => ({ ...t, n: open.filter(b => b.tipo === t.key).length }));
-  const mini = r => r.map(t => `<a class="mini" href="${href(0, t.slug)}"><b>${t.n}</b><span>${esc(t.label)}</span></a>`).join('');
+  const tipiCount = TIPI.map(x => ({ ...x, n: open.filter(b => b.tipo === x.key).length }));
+  const mini = r => r.map(x => `<a class="mini tc-${x.color}" href="${c.u(x.slug)}"><b>${x.n}</b><span>${esc(x[lang].label)}</span></a>`).join('');
   const half = '<span class="half" aria-hidden="true"></span>';
 
   const heroSide = featured.length
-    ? `<div class="featured featured-${featured.length}" aria-label="Opere in evidenza">${featured.map(o => work(o, 0, { big: true })).join('')}</div>`
-    : `<div class="mini-wall" aria-label="Bandi aperti per tipo">${mini(tipiCount.slice(0, 3))}${half}${half}${mini(tipiCount.slice(3))}</div>`;
+    ? `<div class="featured featured-${featured.length}" aria-label="${lang === 'en' ? 'Featured works' : 'Opere in evidenza'}">${featured.map(o => work(c, o, { big: true })).join('')}</div>`
+    : `<div class="mini-wall" aria-label="${lang === 'en' ? 'Open calls by type' : 'Bandi aperti per tipo'}">${mini(tipiCount.slice(0, 3))}${half}${half}${mini(tipiCount.slice(3))}</div>`;
+
+  const num = s => s.replace(/^(\d+) /, '<b>$1</b> ');
+  const stats = [opere.length ? num(t.statWorks(opere.length)) : '', num(t.statOpen(open.length)), num(t.statSoon(urgent.length, cfg.urgentDays))].filter(Boolean).join(' · ');
 
   const body = `
-<section class="hero">
-  <div class="hero-copy">
-    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Aggiornato ${fmtDate(TODAY, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-    <h1>Un muro bianco per l'arte fatta da persone.</h1>
-    <p class="lede">Opere di artisti emergenti e i bandi d'arte aperti oggi: premi, residenze, open call. Ogni mattina il muro si aggiorna.</p>
-    <p class="stats">${opere.length ? `<b>${opere.length}</b> ${opere.length === 1 ? 'opera' : 'opere'} sul muro · ` : ''}<b>${open.length}</b> bandi aperti · <b>${urgent.length}</b> scadono entro ${cfg.urgentDays} giorni</p>
-    <div class="hero-actions">
-      <a class="btn" href="${href(0, 'bandi')}">Vedi i ${open.length} bandi aperti</a>
-      ${opere.length ? `<a class="btn btn-ghost" href="#muro">Guarda il muro</a>` : ''}
+<section class="hero hero-home">
+  ${heroWall()}
+  <div class="hero-inner">
+    <div class="hero-copy hero-card">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>${t.updated} ${c.date(TODAY, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <h1>${t.heroH1}</h1>
+      <p class="lede">${t.heroLede}</p>
+      <p class="stats">${stats}</p>
+      <div class="hero-actions">
+        <a class="btn" href="${c.u('bandi')}">${t.btnSeeBandi(open.length)}</a>
+        <a class="btn btn-ghost" href="${opere.length ? '#muro' : c.u('carica-la-tua-opera')}">${opere.length ? t.btnSeeWall : t.nav.upload}</a>
+      </div>
     </div>
+    ${heroSide}
   </div>
-  ${heroSide}
 </section>
 
 <section class="band" id="muro" aria-labelledby="muro-t">
-  <div class="band-head"><h2 id="muro-t">Il muro</h2>${opere.length ? `<p class="band-note">${plural(opere.length, 'opera', 'opere')}, pubblicate con il consenso degli artisti</p>` : ''}</div>
-  ${opere.length ? worksWall(opere, 0) : `<div class="empty empty-wall">
-    <p><strong>Il muro si sta riempiendo.</strong> Le prime opere stanno arrivando: ogni artista le pubblica qui con il proprio nome e il proprio consenso.</p>
-    <p>Intanto ci sono ${open.length} bandi aperti che aspettano la tua.</p>
-    <a class="btn" href="${href(0, 'bandi')}">Vedi i bandi aperti</a>
+  <div class="band-head"><h2 id="muro-t">${t.wallH}</h2>${opere.length ? `<p class="band-note">${t.wallNote(opere.length)}</p>` : ''}</div>
+  ${opere.length ? worksWall(c, opere) : `<div class="empty empty-wall">
+    <p>${t.wallEmpty1}</p>
+    <p>${t.wallEmpty2(open.length)}</p>
   </div>`}
 </section>
 
+${uploadBlock(c)}
+
 <section class="band" aria-labelledby="presto">
-  <div class="band-head"><h2 id="presto">Bandi che scadono presto</h2><a href="${href(0, 'bandi')}">Tutti i ${open.length} bandi →</a></div>
-  <div class="strip">${soon.map(b => brick(b, 0)).join('\n')}</div>
+  <div class="band-head"><h2 id="presto">${t.soonH}</h2><a href="${c.u('bandi')}">${t.allBandiN(open.length)}</a></div>
+  <div class="strip">${soon.map(b => brick(c, b)).join('\n')}</div>
 </section>
 
-${EMAIL ? `<section class="band band-split" id="partecipa" aria-labelledby="partecipa-t">
+${EMAIL ? `<section class="band band-split" aria-labelledby="enti-t">
   <div>
-    <p class="eyebrow">Per artisti</p>
-    <h2 id="partecipa-t">Porta la tua opera sul muro.</h2>
-    <p>Mandaci da una a tre immagini, il nome con cui firmi e il link al tuo profilo. Pubblichiamo solo con il tuo consenso scritto, e l'opera resta tua.</p>
-    <p class="contact"><span>Scrivi a</span> <a class="btn" href="mailto:${esc(EMAIL)}?subject=${encodeURIComponent('La mia opera su THE WALL')}">${esc(EMAIL)}</a></p>
+    <p class="eyebrow">${t.entiEyebrow}</p>
+    <h2 id="enti-t">${t.entiH}</h2>
+    <p>${t.entiP}</p>
+    <p class="contact"><a class="btn btn-ghost" href="mailto:${esc(EMAIL)}?subject=${encodeURIComponent(t.entiSubject)}">${t.entiBtn}</a> <span>${esc(EMAIL)}</span></p>
   </div>
-  <div>
-    <p class="eyebrow">Per enti, gallerie e curatori</p>
-    <h3>Metti la tua call sul muro.</h3>
-    <p>Mandaci il link alla pagina ufficiale del bando: dopo una verifica lo pubblichiamo gratis.</p>
-    <p class="contact"><a class="btn btn-ghost" href="mailto:${esc(EMAIL)}?subject=${encodeURIComponent('Call da pubblicare su THE WALL')}">Segnala una call</a></p>
-  </div>
+  ${rulesBlock(c)}
 </section>` : ''}`;
 
-  return layout({
-    depth: 0,
-    title: `THE WALL — opere di artisti emergenti e bandi d'arte aperti`,
-    description: `Il muro di THE WALL: opere di artisti emergenti e ${open.length} bandi d'arte aperti oggi tra concorsi, residenze artistiche, arte pubblica e borse. Aggiornato ogni giorno.`,
-    canonical: abs(''), active: '', body,
+  return layout(c, {
+    title: t.homeTitle, description: t.homeDesc(open.length), path: '', active: '', body,
     image: featured[0]?.img.src || null,
-    jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'THE WALL', url: abs(''), inLanguage: 'it-IT' }],
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'THE WALL', url: abs(lang, ''), inLanguage: t.locale }],
   });
 }
 
-function bandiPage(open) {
+function uploadPage(c, opere) {
+  const { t, lang } = c;
+  const body = `
+<section class="hero hero-compact hero-crumbs">
+  <nav class="crumbs" aria-label="${lang === 'en' ? 'Breadcrumb' : 'Percorso'}"><a href="${c.u('')}">${t.nav.wall}</a><span aria-hidden="true">/</span><span>${t.nav.upload}</span></nav>
+</section>
+${uploadBlock(c, { headingTag: 'h1', id: 'carica' })}
+${opere.length ? `<section class="band"><div class="band-head"><h2>${t.wallH}</h2><a href="${c.u('')}#muro">${t.wholeWall}</a></div>${worksWall(c, opere.slice(0, 8), { filters: false })}</section>` : ''}`;
+  return layout(c, { title: `${t.upPageTitle} | THE WALL`, description: t.upPageDesc, path: 'carica-la-tua-opera', active: '', body });
+}
+
+function bandiPage(c, open) {
+  const { t, lang } = c;
   const urgent = open.filter(b => b.giorni !== null && b.giorni <= cfg.urgentDays);
   const gratis = open.filter(b => b.quota === 0).length;
   const body = `
 <section class="hero hero-compact">
-  <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Aggiornato ${fmtDate(TODAY, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-  <h1>Bandi d'arte aperti oggi</h1>
-  <p class="lede">Open call, premi, residenze e commissioni per artisti. Ogni bando è controllato sulla pagina ufficiale e riassunto in quello che conta: scadenza, costo, cosa si vince, chi può partecipare.</p>
-  <p class="stats"><b>${open.length}</b> aperti · <b>${gratis}</b> gratuiti · <b>${urgent.length}</b> scadono entro ${cfg.urgentDays} giorni</p>
+  <p class="eyebrow"><span class="dot" aria-hidden="true"></span>${t.updated} ${c.date(TODAY, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+  <h1>${t.bandiH1}</h1>
+  <p class="lede">${t.bandiLede}</p>
+  <p class="stats">${t.statsBandi(open.length, gratis, urgent.length, cfg.urgentDays)}</p>
 </section>
 ${urgent.length ? `<section class="band band-urgent" aria-labelledby="urgenti">
-  <div class="band-head"><h2 id="urgenti">Scadono entro ${cfg.urgentDays} giorni</h2><a href="${href(1, 'in-scadenza')}">Tutti quelli in scadenza →</a></div>
-  <div class="strip">${urgent.map(b => brick(b, 1)).join('\n')}</div>
+  <div class="band-head"><h2 id="urgenti">${t.urgentH(cfg.urgentDays)}</h2><a href="${c.u('in-scadenza')}">${t.urgentAll}</a></div>
+  <div class="strip">${urgent.map(b => brick(c, b)).join('\n')}</div>
 </section>` : ''}
 <section class="band" aria-labelledby="tutti">
-  <div class="band-head"><h2 id="tutti">Tutti i bandi</h2></div>
-  ${bandiWall(open, 1)}
+  <div class="band-head"><h2 id="tutti">${t.allH}</h2></div>
+  ${bandiWall(c, open)}
 </section>
 <section class="band band-split">
-  ${RULES}
+  ${rulesBlock(c)}
   <div>
-    <p class="eyebrow">Ogni mattina</p>
-    <h3>Il muro dei bandi si aggiorna da solo.</h3>
-    <p>I bandi nuovi compaiono al mattino, quelli scaduti passano nell'<a href="${href(1, 'bandi-scaduti')}">archivio</a>. Molti tornano ogni anno con date simili.</p>
+    <p class="eyebrow">${t.dailyEyebrow}</p>
+    <h3>${t.dailyH}</h3>
+    <p>${t.dailyP(`<a href="${c.u('bandi-scaduti')}">${t.dailyArchive}</a>`)}</p>
   </div>
 </section>`;
-  return layout({
-    depth: 1,
-    title: `Bandi d'arte aperti oggi: open call, premi e residenze per artisti | THE WALL`,
-    description: `${open.length} bandi d'arte aperti: concorsi, residenze artistiche, arte pubblica e borse per artisti in Italia e all'estero. Verificati e aggiornati ogni giorno.`,
-    canonical: abs('bandi'), active: 'bandi', body,
-    jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: "Bandi d'arte aperti", numberOfItems: open.length,
-      itemListElement: open.slice(0, 50).map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: abs('bando/' + b.slug), name: b.titolo })) }],
+  return layout(c, {
+    title: t.bandiTitle, description: t.bandiDesc(open.length), path: 'bandi', active: 'bandi', body,
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: t.bandiH1, numberOfItems: open.length,
+      itemListElement: open.slice(0, 50).map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(lang, 'bando/' + b.slug), name: b.titolo })) }],
   });
 }
 
-function categoryPage({ slug, h1, intro, label, key }, list, opts, allOpen, opere = []) {
-  const others = [...TIPI, ...SPECIALI].filter(c => c.slug !== slug);
+function categoryPage(c, { slug, h1, intro, label, key }, list, opts, allOpen, opere = []) {
+  const { t, lang } = c;
+  const others = [...TIPI, ...SPECIALI].filter(x => x.slug !== slug);
   const relWorks = key ? opere.filter(o => o.discipline.includes(key)).slice(0, 8) : [];
   const body = `
 <section class="hero hero-compact">
-  <nav class="crumbs" aria-label="Percorso"><a href="${href(1, 'bandi')}">Bandi</a><span aria-hidden="true">/</span><span>${esc(label)}</span></nav>
+  <nav class="crumbs" aria-label="${lang === 'en' ? 'Breadcrumb' : 'Percorso'}"><a href="${c.u('bandi')}">${t.crumbBandi}</a><span aria-hidden="true">/</span><span>${esc(label)}</span></nav>
   <h1>${esc(h1)}</h1>
-  <p class="lede">${esc(intro)} ${list.length ? `Oggi sul muro ce ne sono ${list.length}, ordinati per scadenza.` : 'Oggi non ce ne sono di aperti: torna domani, il muro si aggiorna ogni mattina.'}</p>
+  <p class="lede">${esc(t.catLede(intro, list.length))}</p>
 </section>
 <section class="band">
-  ${list.length ? bandiWall(list, 1, opts) : `<div class="empty"><p>Nel frattempo guarda <a href="${href(1, 'bandi')}">tutti i ${allOpen.length} bandi aperti</a>.</p></div>`}
+  ${list.length ? bandiWall(c, list, opts) : `<div class="empty"><p><a href="${c.u('bandi')}">${esc(t.catEmpty(allOpen.length))}</a></p></div>`}
 </section>
-${relWorks.length ? `<section class="band"><div class="band-head"><h2>Opere di ${esc(label.toLowerCase())} sul muro</h2><a href="${href(1, '')}#muro">Tutto il muro →</a></div>${worksWall(relWorks, 1, { filters: false })}</section>` : ''}
+${relWorks.length ? `<section class="band"><div class="band-head"><h2>${esc(t.worksOf(label))}</h2><a href="${c.u('')}#muro">${t.wholeWall}</a></div>${worksWall(c, relWorks, { filters: false })}</section>` : ''}
 <section class="band">
-  <div class="band-head"><h2>Altre bacheche</h2></div>
-  <div class="links">${others.map(c => `<a class="chip" href="${href(1, c.slug)}">${esc(c.label)}</a>`).join('')}${DISCIPLINE.filter(d => d.slug !== slug).map(d => `<a class="chip" href="${href(1, d.slug)}">${esc(d.label)}</a>`).join('')}</div>
+  <div class="band-head"><h2>${t.otherBoards}</h2></div>
+  <div class="links">${others.map(x => `<a class="chip" href="${c.u(x.slug)}">${esc(x[lang].label)}</a>`).join('')}${DISCIPLINE.filter(d => d.slug !== slug).map(d => `<a class="chip" href="${c.u(d.slug)}">${esc(d[lang].label)}</a>`).join('')}</div>
 </section>`;
-  return layout({
-    depth: 1, title: `${h1} — ${TODAY.slice(0, 4)} | THE WALL`,
-    description: `${h1}: ${list.length} bandi aperti oggi. ${intro} Scadenze, quote e requisiti verificati sulla pagina ufficiale.`,
-    canonical: abs(slug), active: slug, body, noindex: list.length === 0,
+  return layout(c, {
+    title: t.catTitle(h1, TODAY.slice(0, 4)), description: t.catDesc(h1, list.length, intro),
+    path: slug, active: slug, body, noindex: list.length === 0,
     jsonld: [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Bandi', item: abs('bandi') },
-      { '@type': 'ListItem', position: 2, name: label, item: abs(slug) }] }],
+      { '@type': 'ListItem', position: 1, name: t.crumbBandi, item: abs(lang, 'bandi') },
+      { '@type': 'ListItem', position: 2, name: label, item: abs(lang, slug) }] }],
   });
 }
 
-function bandoPage(b, open, opere) {
-  const tipo = TIPI.find(t => t.key === b.tipo);
+function bandoPage(c, b, open) {
+  const { t, lang } = c;
+  const tipo = TIPI.find(x => x.key === b.tipo);
   const closed = b.giorni !== null && b.giorni < 0;
+  const premio = lang === 'en' && b.premioEn ? b.premioEn : b.premio;
+  const chi = lang === 'en' && b.chiEn ? b.chiEn : b.chi;
+  const itOnly = lang === 'en' && (!b.premioEn || !b.chiEn);
   const similar = open.filter(o => o.id !== b.id)
     .map(o => ({ o, s: (o.tipo === b.tipo ? 2 : 0) + o.discipline.filter(d => b.discipline.includes(d)).length }))
-    .filter(x => x.s > 0).sort((a, c) => c.s - a.s || a.o.giorni - c.o.giorni).slice(0, 3).map(x => x.o);
+    .filter(x => x.s > 0).sort((a, z) => z.s - a.s || a.o.giorni - z.o.giorni).slice(0, 3).map(x => x.o);
   const fact = (k, v) => `<div class="fact"><dt>${k}</dt><dd>${v}</dd></div>`;
-  const discLinks = b.discipline.map(d => { const x = DISCIPLINE.find(z => z.key === d); return x ? `<a class="chip" href="${href(2, x.slug)}">${esc(x.label)}</a>` : ''; }).join('');
+  const discLinks = b.discipline.map(d => { const x = DISCIPLINE.find(z => z.key === d); return x ? `<a class="chip" href="${c.u(x.slug)}">${esc(x[lang].label)}</a>` : ''; }).join('');
+  const dl = b.scadenza ? c.date(b.scadenza) : t.notStated;
   const body = `
 <article class="bando">
-  <nav class="crumbs" aria-label="Percorso"><a href="${href(2, 'bandi')}">Bandi</a><span aria-hidden="true">/</span>${tipo ? `<a href="${href(2, tipo.slug)}">${esc(tipo.label)}</a>` : '<span>Open call</span>'}</nav>
-  ${closed ? `<p class="closed-banner">Questo bando è chiuso dal ${fmtDate(b.scadenza)}. Sotto trovi quelli simili ancora aperti.</p>` : ''}
-  <header class="bando-head">
-    <p class="kicker">${esc(b.tipo || 'Open call')} · ${b.ambito === 'Italia' ? 'Italia' : 'Internazionale'}</p>
+  <nav class="crumbs" aria-label="${lang === 'en' ? 'Breadcrumb' : 'Percorso'}"><a href="${c.u('bandi')}">${t.crumbBandi}</a><span aria-hidden="true">/</span>${tipo ? `<a href="${c.u(tipo.slug)}">${esc(tipo[lang].label)}</a>` : `<span>${t.openCall}</span>`}</nav>
+  ${closed ? `<p class="closed-banner">${t.closedBanner(c.date(b.scadenza))}</p>` : ''}
+  <header class="bando-head ${tipo ? 'tc-' + tipo.color : ''}">
+    <p class="kicker">${esc(b.tipo ? c.tipo1(b.tipo) : t.openCall)} · ${c.ambito(b.ambito)}</p>
     <h1>${esc(b.titolo)}</h1>
     <p class="ente">${esc(b.ente)}</p>
   </header>
   <div class="bando-grid">
     <div class="bando-body">
-      <section><h2>Cosa si ottiene</h2><p>${esc(b.premio)}</p></section>
-      <section><h2>Chi può partecipare</h2><p>${esc(b.chi)}</p></section>
-      ${discLinks ? `<section><h2>Discipline</h2><div class="links">${discLinks}</div></section>` : ''}
+      ${itOnly ? `<p class="it-note">${t.itOnly}</p>` : ''}
+      <section><h2>${t.whatYouGet}</h2><p${lang === 'en' && !b.premioEn ? ' lang="it"' : ''}>${esc(premio)}</p></section>
+      <section><h2>${t.whoCanApply}</h2><p${lang === 'en' && !b.chiEn ? ' lang="it"' : ''}>${esc(chi)}</p></section>
+      ${discLinks ? `<section><h2>${t.disciplines}</h2><div class="links">${discLinks}</div></section>` : ''}
     </div>
-    <aside class="facts" aria-label="In breve">
-      <div class="facts-count">${countdown(b)}</div>
+    <aside class="facts" aria-label="${lang === 'en' ? 'At a glance' : 'In breve'}">
+      <div class="facts-count">${countdown(c, b)}</div>
       <dl>
-        ${fact('Scadenza', b.scadenza ? fmtDate(b.scadenza) : 'Non indicata')}
-        ${fact('Quota', b.quota === 0 ? 'Gratuita' : b.quota == null ? 'Non indicata' : `${quotaLabel(b.quota)} circa`)}
-        ${fact('Età', esc(b.eta || 'Non indicata'))}
-        ${b.offre.length ? fact('Offre', b.offre.map(o => esc(OFFRE_LABEL[o] || o)).join(', ')) : ''}
+        ${fact(t.fDeadline, dl)}
+        ${fact(t.fFee, b.quota === 0 ? t.fFreeFee : b.quota == null ? t.notStated : t.approx(c.quota(b.quota)))}
+        ${fact(t.fAge, esc(b.eta ? c.eta(b.eta) : t.notStated))}
+        ${b.offre.length ? fact(t.fOffers, b.offre.map(o => esc(c.offre(o))).join(', ')) : ''}
       </dl>
-      ${b.link ? `<a class="btn btn-official" href="${esc(b.link)}" target="_blank" rel="noopener nofollow">Vai al bando ufficiale <span aria-hidden="true">↗</span></a>` : ''}
-      <button type="button" class="btn btn-ghost btn-share" data-share data-title="${esc(b.titolo)}">Condividi il bando</button>
-      <p class="fine">Riassunto da THE WALL. Requisiti, quote in valuta estera e scadenze vanno sempre confermati sul sito dell'ente.</p>
+      ${b.link ? `<a class="btn btn-official" href="${esc(b.link)}" target="_blank" rel="noopener nofollow">${t.goOfficial} <span aria-hidden="true">↗</span></a>` : ''}
+      <button type="button" class="btn btn-ghost btn-share" data-share data-title="${esc(b.titolo)}" data-copied="${esc(t.copied)}">${t.shareCall}</button>
+      <p class="fine">${t.fine}</p>
     </aside>
   </div>
 </article>
-${similar.length ? `<section class="band"><div class="band-head"><h2>Bandi simili ancora aperti</h2></div><div class="wall wall-3">${similar.map(o => brick(o, 2)).join('\n')}</div></section>` : ''}`;
-  const desc = `${b.tipo || 'Open call'} ${b.ambito === 'Italia' ? 'in Italia' : 'internazionale'} · scadenza ${b.scadenza ? fmtDate(b.scadenza) : 'n.d.'} · ${b.quota === 0 ? 'gratuito' : 'quota ' + quotaLabel(b.quota)}. ${cut(b.premio, 110)}`;
-  return layout({
-    depth: 2,
-    title: `${cut(b.titolo, 70)} — scadenza ${b.scadenza ? fmtDate(b.scadenza) : 'n.d.'} | THE WALL`,
-    description: desc, canonical: abs('bando/' + b.slug),
-    noindex: closed && daysBetween(b.scadenza, TODAY) > 30, active: 'bandi',
-    body,
+${similar.length ? `<section class="band"><div class="band-head"><h2>${t.similarH}</h2></div><div class="wall wall-3">${similar.map(o => brick(c, o)).join('\n')}</div></section>` : ''}`;
+  const desc = `${b.tipo ? c.tipo1(b.tipo) : t.openCall} ${b.ambito === 'Italia' ? t.inItaly : t.international} · ${t.deadlineW} ${dl} · ${b.quota === 0 ? t.freeW : t.feeW + ' ' + c.quota(b.quota)}. ${cut(premio, 110)}`;
+  return layout(c, {
+    title: t.bandoTitle(cut(b.titolo, 70), dl), description: desc, path: 'bando/' + b.slug,
+    noindex: closed && daysBetween(b.scadenza, TODAY) > 30, active: 'bandi', body,
     jsonld: [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Bandi', item: abs('bandi') },
-      ...(tipo ? [{ '@type': 'ListItem', position: 2, name: tipo.label, item: abs(tipo.slug) }] : []),
-      { '@type': 'ListItem', position: tipo ? 3 : 2, name: b.titolo, item: abs('bando/' + b.slug) }] }],
+      { '@type': 'ListItem', position: 1, name: t.crumbBandi, item: abs(lang, 'bandi') },
+      ...(tipo ? [{ '@type': 'ListItem', position: 2, name: tipo[lang].label, item: abs(lang, tipo.slug) }] : []),
+      { '@type': 'ListItem', position: tipo ? 3 : 2, name: b.titolo, item: abs(lang, 'bando/' + b.slug) }] }],
   });
 }
 
-function operaPage(o, opere, open) {
+function operaPage(c, o, opere, open) {
+  const { t, lang } = c;
   const discs = o.discipline.map(d => DISCIPLINE.find(x => x.key === d)).filter(Boolean);
+  const desc = lang === 'en' && o.descrizioneEn ? o.descrizioneEn : o.descrizione;
+  const descLang = lang === 'en' && !o.descrizioneEn && o.descrizione ? ' lang="it"' : '';
   const forArtist = open.filter(b => b.discipline.some(d => o.discipline.includes(d))).slice(0, 6);
   const more = opere.filter(x => x.id !== o.id)
-    .sort((a, b) => (b.discipline.some(d => o.discipline.includes(d)) - a.discipline.some(d => o.discipline.includes(d))))
+    .sort((a, z) => (z.discipline.some(d => o.discipline.includes(d)) - a.discipline.some(d => o.discipline.includes(d))))
     .slice(0, 8);
   const fact = (k, v) => v ? `<div class="fact"><dt>${k}</dt><dd>${v}</dd></div>` : '';
+  const discWords = discs.map(d => d[lang].noun).join(` ${t.and} `);
   const body = `
 <article class="opera">
-  <nav class="crumbs" aria-label="Percorso"><a href="${href(2, '')}#muro">Il muro</a><span aria-hidden="true">/</span><span>${esc(o.titolo)}</span></nav>
+  <nav class="crumbs" aria-label="${lang === 'en' ? 'Breadcrumb' : 'Percorso'}"><a href="${c.u('')}#muro">${t.nav.wall}</a><span aria-hidden="true">/</span><span>${esc(o.titolo)}</span></nav>
   <div class="opera-grid">
     <figure class="opera-fig">
-      <img src="${href(2, o.img.src)}" alt="${esc(o.titolo)}${o.artista ? ', di ' + esc(o.artista) : ''}" width="${o.img.w}" height="${o.img.h}">
+      <img src="${c.a(o.img.src)}" alt="${esc(o.titolo)}${o.artista ? ', ' + t.by + ' ' + esc(o.artista) : ''}" width="${o.img.w}" height="${o.img.h}">
     </figure>
     <div class="opera-info">
-      <p class="kicker">${discs.map(d => esc(d.label)).join(' · ') || 'Opera'}</p>
+      <p class="kicker">${discs.map(d => esc(d[lang].label)).join(' · ')}</p>
       <h1>${esc(o.titolo)}</h1>
-      <p class="artist">${esc(o.artista || 'Artista anonimo')}</p>
-      ${o.descrizione ? `<p class="opera-desc">${esc(o.descrizione)}</p>` : ''}
+      <p class="artist">${esc(o.artista || t.anon)}</p>
+      ${desc ? `<p class="opera-desc"${descLang}>${esc(desc)}</p>` : ''}
       <dl class="opera-facts">
-        ${fact('Tecnica', esc(o.tecnica))}
-        ${fact('Anno', o.anno ? String(o.anno) : '')}
-        ${fact('Sul muro dal', o.aggiunta ? fmtDate(o.aggiunta) : '')}
+        ${fact(t.technique, esc(o.tecnica))}
+        ${fact(t.year, o.anno ? String(o.anno) : '')}
+        ${fact(t.since, o.aggiunta ? c.date(o.aggiunta) : '')}
       </dl>
       <div class="opera-actions">
-        ${o.instagram ? `<a class="btn" href="${esc(o.instagram)}" target="_blank" rel="noopener">Profilo dell'artista <span aria-hidden="true">↗</span></a>` : ''}
-        <button type="button" class="btn btn-ghost btn-share" data-share data-title="${esc(o.titolo)}">Condividi</button>
+        ${o.instagram ? `<a class="btn" href="${esc(o.instagram)}" target="_blank" rel="noopener">${t.artistProfile} <span aria-hidden="true">↗</span></a>` : ''}
+        <button type="button" class="btn btn-ghost btn-share" data-share data-title="${esc(o.titolo)}" data-copied="${esc(t.copied)}">${t.share}</button>
       </div>
-      <p class="fine">Pubblicata con il consenso dell'artista, che resta proprietario dell'opera e dei suoi diritti.</p>
+      <p class="fine">${t.consentFine}</p>
     </div>
   </div>
 </article>
 ${forArtist.length ? `<section class="band" aria-labelledby="per-te">
-  <div class="band-head"><h2 id="per-te">Bandi aperti per ${discs.length ? esc(discs.map(d => d.label.toLowerCase()).join(' e ')) : 'artisti'}</h2>${discs[0] ? `<a href="${href(2, discs[0].slug)}">Tutti →</a>` : ''}</div>
-  <div class="strip">${forArtist.map(b => brick(b, 2)).join('\n')}</div>
+  <div class="band-head"><h2 id="per-te">${esc(t.forYouH(discWords || t.forArtists))}</h2>${discs[0] ? `<a href="${c.u(discs[0].slug)}">${t.allArrow}</a>` : ''}</div>
+  <div class="strip">${forArtist.map(b => brick(c, b)).join('\n')}</div>
 </section>` : ''}
-${more.length ? `<section class="band"><div class="band-head"><h2>Altre opere sul muro</h2></div>${worksWall(more, 2, { filters: false })}</section>` : ''}`;
-  return layout({
-    depth: 2,
+${more.length ? `<section class="band"><div class="band-head"><h2>${t.moreWorks}</h2></div>${worksWall(c, more, { filters: false })}</section>` : ''}`;
+  return layout(c, {
     title: `${o.titolo}${o.artista ? ' — ' + o.artista : ''} | THE WALL`,
-    description: cut(`${o.titolo}${o.artista ? ', opera di ' + o.artista : ''}${o.tecnica ? ' (' + o.tecnica + ')' : ''} sul muro di THE WALL. ${o.descrizione}`, 160),
-    canonical: abs('opera/' + o.slug), active: '', body, image: o.img.src,
+    description: cut(t.operaDesc(o.titolo, o.artista, o.tecnica, desc), 160),
+    path: 'opera/' + o.slug, active: '', body, image: o.img.src,
     jsonld: [{ '@context': 'https://schema.org', '@type': 'VisualArtwork', name: o.titolo, image: `${SITE}/${o.img.src}`,
       ...(o.artista ? { creator: { '@type': 'Person', name: o.artista, ...(o.instagram ? { sameAs: o.instagram } : {}) } } : {}),
-      ...(o.tecnica ? { artMedium: o.tecnica } : {}), ...(o.anno ? { dateCreated: String(o.anno) } : {}), url: abs('opera/' + o.slug) }],
+      ...(o.tecnica ? { artMedium: o.tecnica } : {}), ...(o.anno ? { dateCreated: String(o.anno) } : {}), url: abs(lang, 'opera/' + o.slug) }],
   });
 }
 
-function archivePage(closed) {
+function archivePage(c, closed) {
+  const { t, lang } = c;
   const body = `
 <section class="hero hero-compact">
-  <nav class="crumbs" aria-label="Percorso"><a href="${href(1, 'bandi')}">Bandi</a><span aria-hidden="true">/</span><span>Archivio</span></nav>
-  <h1>Bandi d'arte scaduti</h1>
-  <p class="lede">Molti tornano ogni anno con date simili: segnati quelli che ti interessano per la prossima edizione.</p>
+  <nav class="crumbs" aria-label="${lang === 'en' ? 'Breadcrumb' : 'Percorso'}"><a href="${c.u('bandi')}">${t.crumbBandi}</a><span aria-hidden="true">/</span><span>${t.crumbArch}</span></nav>
+  <h1>${t.archH1}</h1>
+  <p class="lede">${t.archLede}</p>
 </section>
-<section class="band"><div class="wall">${closed.map(b => brick(b, 1)).join('\n')}</div></section>`;
-  return layout({ depth: 1, title: "Archivio bandi d'arte scaduti | THE WALL", description: "Archivio delle open call per artisti chiuse di recente, utile per prepararsi alle prossime edizioni.", canonical: abs('bandi-scaduti'), active: 'bandi', body });
+<section class="band"><div class="wall">${closed.map(b => brick(c, b)).join('\n')}</div></section>`;
+  return layout(c, { title: t.archTitle, description: t.archDesc, path: 'bandi-scaduti', active: 'bandi', body });
 }
 
 // ---------------------------------------------------------------- scrittura
@@ -645,6 +728,7 @@ async function put(rel, html) {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, html);
 }
+const pageFile = (lang, rel) => (lang === 'en' ? 'en/' : '') + rel;
 
 const token = process.env.NOTION_TOKEN;
 const [rawBandi, rawOpere] = await Promise.all([loadBandi(token), loadOpere(token)]);
@@ -661,13 +745,14 @@ await mkdir(path.join(OUT, 'assets'), { recursive: true });
 await copyFile(path.join(ROOT, 'src', 'style.css'), path.join(OUT, 'assets', 'style.css'));
 await copyFile(path.join(ROOT, 'src', 'app.js'), path.join(OUT, 'assets', 'app.js'));
 await copyFile(path.join(ROOT, 'src', 'favicon.svg'), path.join(OUT, 'favicon.svg'));
+await writeFile(path.join(OUT, 'assets', 'bricks-light.svg'), patternTile(false));
+await writeFile(path.join(OUT, 'assets', 'bricks-dark.svg'), patternTile(true));
 
 // Opere: solo Pubblicata + consenso + immagine. Un'immagine che non si scarica salta quell'opera, non la build.
 const opere = [];
 const skipped = [];
 for (const o of rawOpere) {
-  if (!o.titolo) continue;
-  if (o.stato !== 'Pubblicata') continue;
+  if (!o.titolo || o.stato !== 'Pubblicata') continue;
   if (!o.consenso) { skipped.push(`${o.titolo}: manca la casella "Consenso artista"`); continue; }
   if (!o.imageUrl && !o.file) { skipped.push(`${o.titolo}: manca l'immagine`); continue; }
   const item = { ...o, discipline: o.discipline || [], slug: slugFor(o.titolo, o.id) };
@@ -677,29 +762,37 @@ for (const o of rawOpere) {
 opere.sort((a, b) => (b.evidenza - a.evidenza) || (b.aggiunta || '').localeCompare(a.aggiunta || ''));
 for (const s of skipped) console.warn('Opera non pubblicata — ' + s);
 
-await put('index.html', homePage(open, opere));
-await put('bandi/index.html', bandiPage(open));
-for (const t of TIPI) await put(`${t.slug}/index.html`, categoryPage(t, open.filter(b => b.tipo === t.key), { tipo: false }, open));
-for (const d of DISCIPLINE) await put(`${d.slug}/index.html`, categoryPage({ ...d, intro: `Open call, premi e residenze per ${d.label.toLowerCase()}.` }, open.filter(b => b.discipline.includes(d.key)), { disc: false }, open, opere));
-for (const s of SPECIALI) await put(`${s.slug}/index.html`, categoryPage(s, open.filter(s.test), {}, open));
-await put('bandi-scaduti/index.html', archivePage(closed));
-for (const b of bandi) await put(`bando/${b.slug}/index.html`, bandoPage(b, open, opere));
-for (const o of opere) await put(`opera/${o.slug}/index.html`, operaPage(o, opere, open));
+for (const lang of LANGS) {
+  const c0 = ctx(lang, 0), c1 = ctx(lang, 1), c2 = ctx(lang, 2);
+  await put(pageFile(lang, 'index.html'), homePage(c0, open, opere));
+  await put(pageFile(lang, 'carica-la-tua-opera/index.html'), uploadPage(c1, opere));
+  await put(pageFile(lang, 'bandi/index.html'), bandiPage(c1, open));
+  for (const x of TIPI) await put(pageFile(lang, `${x.slug}/index.html`), categoryPage(c1, { slug: x.slug, key: null, ...x[lang] }, open.filter(b => b.tipo === x.key), { tipo: false }, open));
+  for (const d of DISCIPLINE) await put(pageFile(lang, `${d.slug}/index.html`), categoryPage(c1, { slug: d.slug, key: d.key, label: d[lang].label, h1: d[lang].h1, intro: T[lang].discIntro(d[lang].noun) }, open.filter(b => b.discipline.includes(d.key)), { disc: false }, open, opere));
+  for (const s of SPECIALI) await put(pageFile(lang, `${s.slug}/index.html`), categoryPage(c1, { slug: s.slug, key: null, ...s[lang] }, open.filter(s.test), {}, open));
+  await put(pageFile(lang, 'bandi-scaduti/index.html'), archivePage(c1, closed));
+  for (const b of bandi) await put(pageFile(lang, `bando/${b.slug}/index.html`), bandoPage(c2, b, open));
+  for (const o of opere) await put(pageFile(lang, `opera/${o.slug}/index.html`), operaPage(c2, o, opere, open));
 
-await put('404.html', layout({ depth: 0, title: 'Pagina non trovata | THE WALL', description: 'Pagina non trovata.', canonical: abs(''), noindex: true,
-  body: `<section class="hero hero-compact"><h1>Questo mattone non c'è più.</h1><p class="lede">Il bando o l'opera potrebbe essere stato tolto dal muro. <a href="${SITE}/">Torna al muro</a> oppure guarda <a href="${SITE}/bandi/">i bandi aperti</a>.</p></section>` }));
+  const t = T[lang];
+  const cf = ctx(lang, 0);
+  const recent = [...open].sort((a, b) => (b.segnalata || '').localeCompare(a.segnalata || '')).slice(0, 30);
+  await put(pageFile(lang, 'feed.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${esc(t.feedTitle)}</title><link>${abs(lang, 'bandi')}</link><description>${esc(t.feedDesc)}</description><language>${t.htmlLang}</language>\n${recent.map(b => `<item><title>${esc(b.titolo)}</title><link>${abs(lang, 'bando/' + b.slug)}</link><guid isPermaLink="false">${b.id}-${lang}</guid><pubDate>${new Date((b.segnalata || TODAY) + 'T07:00:00Z').toUTCString()}</pubDate><description>${esc(`${t.fDeadline} ${b.scadenza ? cf.date(b.scadenza) : t.notStated} · ${cf.quota(b.quota)} · ${cut(lang === 'en' ? (b.premioEn || b.premio) : b.premio, 200)}`)}</description></item>`).join('\n')}\n</channel></rss>\n`);
+}
+
+// 404: una sola pagina, nelle due lingue
+await put('404.html', layout(ctx('it', 0), { title: T.it.nfTitle, description: T.it.nfTitle, path: '', noindex: true,
+  body: `<section class="hero hero-compact"><h1>${T.it.nfH1}</h1><p class="lede">${T.it.nfP(SITE + '/', SITE + '/bandi/')}</p><p class="lede" lang="en">${T.en.nfH1} ${T.en.nfP(SITE + '/en/', SITE + '/en/bandi/')}</p></section>` }));
 
 const hasOpen = test => open.some(test);
-const urls = [abs(''), abs('bandi'),
-  ...TIPI.filter(t => hasOpen(b => b.tipo === t.key)).map(t => abs(t.slug)),
-  ...DISCIPLINE.filter(d => hasOpen(b => b.discipline.includes(d.key))).map(d => abs(d.slug)),
-  ...SPECIALI.filter(s => hasOpen(s.test)).map(s => abs(s.slug)),
-  ...open.map(b => abs('bando/' + b.slug)),
-  ...opere.map(o => abs('opera/' + o.slug))];
-await put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+const paths = ['', 'bandi', 'carica-la-tua-opera',
+  ...TIPI.filter(x => hasOpen(b => b.tipo === x.key)).map(x => x.slug),
+  ...DISCIPLINE.filter(d => hasOpen(b => b.discipline.includes(d.key))).map(d => d.slug),
+  ...SPECIALI.filter(s => hasOpen(s.test)).map(s => s.slug),
+  ...open.map(b => 'bando/' + b.slug),
+  ...opere.map(o => 'opera/' + o.slug)];
+await put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${paths.flatMap(p => LANGS.map(l => `<url><loc>${abs(l, p)}</loc><lastmod>${TODAY}</lastmod><xhtml:link rel="alternate" hreflang="it" href="${abs('it', p)}"/><xhtml:link rel="alternate" hreflang="en" href="${abs('en', p)}"/></url>`)).join('\n')}\n</urlset>\n`);
 await put('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
-const recent = [...open].sort((a, b) => (b.segnalata || '').localeCompare(a.segnalata || '')).slice(0, 30);
-await put('feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>THE WALL — Nuovi bandi d'arte</title><link>${abs('bandi')}</link><description>Nuove open call per artisti, ogni giorno.</description><language>it</language>\n${recent.map(b => `<item><title>${esc(b.titolo)}</title><link>${abs('bando/' + b.slug)}</link><guid isPermaLink="false">${b.id}</guid><pubDate>${new Date((b.segnalata || TODAY) + 'T07:00:00Z').toUTCString()}</pubDate><description>${esc(`Scadenza ${b.scadenza ? fmtDate(b.scadenza) : 'n.d.'} · ${quotaLabel(b.quota)} · ${cut(b.premio, 200)}`)}</description></item>`).join('\n')}\n</channel></rss>\n`);
-await put('bandi.json', JSON.stringify(open.map(({ id, slug, titolo, ente, tipo, ambito, discipline, offre, eta, scadenza, quota, link }) => ({ id, url: abs('bando/' + slug), titolo, ente, tipo, ambito, discipline, offre, eta, scadenza, quota, link })), null, 1));
+await put('bandi.json', JSON.stringify(open.map(({ id, slug, titolo, ente, tipo, ambito, discipline, offre, eta, scadenza, quota, link }) => ({ id, url: abs('it', 'bando/' + slug), url_en: abs('en', 'bando/' + slug), titolo, ente, tipo, ambito, discipline, offre, eta, scadenza, quota, link })), null, 1));
 
-console.log(`Build ${TODAY}: ${opere.length} opere, ${open.length} bandi aperti, ${closed.length} scaduti → dist/`);
+console.log(`Build ${TODAY}: ${opere.length} opere, ${open.length} bandi aperti, ${closed.length} scaduti, 2 lingue → dist/`);
