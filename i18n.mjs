@@ -87,6 +87,30 @@ export const T = {
     footMeta: d => `Aggiornato il ${d}. I bandi sono riassunti dai testi ufficiali: prima di candidarti controlla sempre requisiti e scadenze sul sito dell'ente. Le opere sono pubblicate con il consenso dei loro autori, che ne restano proprietari.`,
     footSite: 'Il sito', footTipo: 'Bandi per tipo', footDisc: 'Bandi per disciplina',
     allBandi: 'Tutti i bandi', archive: 'Archivio scaduti', feed: 'Feed RSS dei bandi', openData: 'Dati aperti (JSON)',
+    privacyLink: 'Privacy e cookie',
+    noCookieLine: 'Questo sito non usa cookie e non traccia chi lo visita.',
+    privacy: {
+      h1: 'Privacy e cookie',
+      lede: 'In breve: questo sito non usa cookie, non ti traccia e non raccoglie dati mentre lo visiti.',
+      updated: d => `Ultimo aggiornamento: ${d}.`,
+      sections: [
+        { h: 'Cookie e tracciamento', p: [
+          'Il sito non installa cookie e non usa altri strumenti di tracciamento: niente statistiche di visita, niente pubblicità, niente profilazione. Per questo non ti chiediamo nessun consenso e non vedi nessun banner.',
+          'Anche i caratteri tipografici sono serviti da questo sito: la tua visita non passa da Google o da altri servizi esterni.'] },
+        { h: 'Chi ospita il sito', p: [
+          'Il sito è ospitato su GitHub Pages, un servizio di GitHub, Inc. Come ogni server, per mostrarti le pagine riceve il tuo indirizzo IP, e GitHub dichiara di registrarlo e conservarlo per motivi di sicurezza. Noi non abbiamo accesso a questi dati. I dettagli sono nell\'<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">informativa di GitHub</a>.'] },
+        { h: 'Link esterni', p: [
+          'Le pagine dei bandi rimandano ai siti ufficiali degli enti. Quando ci clicchi esci da THE WALL e vale l\'informativa di quei siti.'] },
+        { h: 'Se ti candidi come artista', p: [
+          'La candidatura passa da un modulo di Google Moduli. Usiamo le tue risposte (nome, zona, contatti, link al tuo lavoro e le altre domande) solo per valutare la candidatura e ricontattarti. Le conserviamo nel modulo e nel nostro archivio di lavoro su Notion; non le vendiamo e non le cediamo a nessuno.',
+          'Se entri e ci mandi le tue opere, pubblichiamo immagine, titolo e il nome con cui firmi solo con il tuo consenso. Puoi chiederci in qualsiasi momento di togliere un\'opera o di cancellare i tuoi dati.'] },
+        { h: 'I tuoi diritti', p: [
+          'Puoi chiederci di vedere, correggere o cancellare i tuoi dati, e di limitarne o contestarne l\'uso (articoli 15-22 del GDPR). Se pensi che li trattiamo in modo scorretto puoi rivolgerti al <a href="https://www.garanteprivacy.it" rel="noopener">Garante per la protezione dei dati personali</a>.'] },
+      ],
+      whoH: 'Chi siamo e come scriverci',
+      contact: e => `THE WALL. Per qualsiasi domanda su questa pagina o sui tuoi dati scrivi a <a href="mailto:${e}">${e}</a>.`,
+      contactPending: 'THE WALL. L\'indirizzo a cui scrivere per le richieste sulla privacy sarà indicato qui a breve.',
+    },
     // home
     homeTitle: "THE WALL — opere di artisti emergenti e bandi d'arte aperti",
     homeDesc: x => `Il muro di THE WALL: opere di artisti emergenti e ${x} bandi d'arte aperti oggi tra concorsi, residenze artistiche, arte pubblica e borse. Aggiornato ogni giorno.`,
@@ -165,6 +189,30 @@ export const T = {
     footMeta: d => `Updated on ${d}. Open calls are summarised from the official texts: always check requirements and deadlines on the organiser's site before applying. Works are published with their authors' consent, and the authors keep ownership.`,
     footSite: 'The site', footTipo: 'Calls by type', footDisc: 'Calls by discipline',
     allBandi: 'All open calls', archive: 'Closed calls archive', feed: 'Open calls RSS feed', openData: 'Open data (JSON)',
+    privacyLink: 'Privacy and cookies',
+    noCookieLine: 'This site uses no cookies and does not track its visitors.',
+    privacy: {
+      h1: 'Privacy and cookies',
+      lede: 'In short: this site uses no cookies, does not track you and collects no data while you browse it.',
+      updated: d => `Last updated: ${d}.`,
+      sections: [
+        { h: 'Cookies and tracking', p: [
+          'The site sets no cookies and uses no other tracking tools: no visit statistics, no advertising, no profiling. That is why we ask for no consent and you see no banner.',
+          'The fonts are served by this site too: your visit does not go through Google or any other outside service.'] },
+        { h: 'Who hosts the site', p: [
+          'The site is hosted on GitHub Pages, a service of GitHub, Inc. Like any server, it receives your IP address in order to show you the pages, and GitHub states that it logs and stores it for security purposes. We have no access to that data. Details are in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub\'s privacy statement</a>.'] },
+        { h: 'External links', p: [
+          'Open call pages link to the organisers\' official sites. When you click through you leave THE WALL, and those sites\' privacy notices apply.'] },
+        { h: 'If you apply as an artist', p: [
+          'Applications go through a Google Forms form. We use your answers (name, area, contacts, links to your work and the other questions) only to assess your application and get back to you. We keep them in the form and in our working archive on Notion; we do not sell them or pass them on to anyone.',
+          'If you are accepted and send us your work, we publish the image, the title and the name you sign with only with your consent. You can ask us at any time to take a work down or to delete your data.'] },
+        { h: 'Your rights', p: [
+          'You can ask us to see, correct or delete your data, and to restrict or object to its use (GDPR articles 15-22). If you think we handle it wrongly you can complain to the Italian data protection authority, the <a href="https://www.garanteprivacy.it" rel="noopener">Garante per la protezione dei dati personali</a>.'] },
+      ],
+      whoH: 'Who we are and how to reach us',
+      contact: e => `THE WALL. For any question about this page or your data, write to <a href="mailto:${e}">${e}</a>.`,
+      contactPending: 'THE WALL. The address for privacy requests will be listed here shortly.',
+    },
     homeTitle: 'THE WALL — works by emerging artists and open calls for artists',
     homeDesc: x => `THE WALL: works by emerging artists and ${x} art open calls today, from competitions and residencies to public art and grants. Updated every day.`,
     heroH1: 'A white wall for art made by people.',

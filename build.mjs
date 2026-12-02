@@ -4,7 +4,7 @@
 // Uso:  node build.mjs            (legge Notion se c'è NOTION_TOKEN, altrimenti data/bandi.json e data/opere.json)
 // Env:  NOTION_TOKEN, SITE_URL, PREVIEW=1 (link con index.html espliciti), TODAY=YYYY-MM-DD (test)
 
-import { readFile, writeFile, mkdir, rm, copyFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm, copyFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { T, TIPI, DISCIPLINE, SPECIALI, OFFRE, ETA, TIPO_SINGOLARE } from './i18n.mjs';
 
@@ -17,6 +17,8 @@ const TZ = cfg.timezone || 'Europe/Rome';
 const TODAY = process.env.TODAY || new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
 const EMAIL = (cfg.email || '').trim();
 const FORM = (cfg.uploadFormUrl || '').trim();
+const PRIVACY_CONTACT = (cfg.privacyContact || '').trim();
+const PRIVACY_DATE = '2026-12-02'; // da aggiornare quando cambia il testo della pagina privacy
 const LANGS = ['it', 'en'];
 
 // ---------------------------------------------------------------- Notion
@@ -291,9 +293,8 @@ ${cfg.googleVerification ? `<meta name="google-site-verification" content="${esc
 ${image ? `<meta property="og:image" content="${esc(SITE + '/' + image)}">` : ''}
 <link rel="icon" href="${c.a('favicon.svg')}" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="${esc(t.feedTitle)}" href="${c.a(lang === 'en' ? 'en/feed.xml' : 'feed.xml')}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<link rel="preload" href="${c.a('assets/fonts/inter-latin-300-normal.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${c.a('assets/fonts/plus-jakarta-sans-latin-800-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${c.a('assets/style.css')}">
 ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
@@ -333,7 +334,8 @@ function footer(c) {
     ${col(t.footTipo, TIPI.map(x => [x.slug, x[lang].label]))}
     ${col(t.footDisc, DISCIPLINE.map(d => [d.slug, d[lang].label]))}
   </div>
-  <p class="foot-legal">© ${TODAY.slice(0, 4)} THE WALL · <a href="${c.a(lang === 'en' ? 'en/feed.xml' : 'feed.xml')}">${t.feed}</a> · <a href="${c.a('bandi.json')}">${t.openData}</a></p>
+  <p class="foot-legal">© ${TODAY.slice(0, 4)} THE WALL · <a href="${c.u('privacy')}">${t.privacyLink}</a> · <a href="${c.a(lang === 'en' ? 'en/feed.xml' : 'feed.xml')}">${t.feed}</a> · <a href="${c.a('bandi.json')}">${t.openData}</a></p>
+  <p class="foot-legal foot-nocookie">${t.noCookieLine}</p>
 </footer>`;
 }
 
@@ -709,6 +711,25 @@ ${more.length ? `<section class="band"><div class="band-head"><h2>${t.moreWorks}
   });
 }
 
+function privacyPage(c) {
+  const { t, lang } = c;
+  const P = t.privacy;
+  const contact = PRIVACY_CONTACT ? P.contact(esc(PRIVACY_CONTACT)) : P.contactPending;
+  const body = `
+<section class="hero hero-compact">
+  <h1>${P.h1}</h1>
+  <p class="lede">${P.lede}</p>
+  <p class="fine">${P.updated(c.date(PRIVACY_DATE))}</p>
+</section>
+<section class="band">
+  <div class="legal">
+    ${P.sections.map(x => `<section><h2>${x.h}</h2>${x.p.map(q => `<p>${q}</p>`).join('')}</section>`).join('\n    ')}
+    <section><h2>${P.whoH}</h2><p>${contact}</p></section>
+  </div>
+</section>`;
+  return layout(c, { title: `${P.h1} | THE WALL`, description: P.lede, path: 'privacy', active: '', body });
+}
+
 function archivePage(c, closed) {
   const { t, lang } = c;
   const body = `
@@ -745,6 +766,9 @@ await mkdir(path.join(OUT, 'assets'), { recursive: true });
 await copyFile(path.join(ROOT, 'src', 'style.css'), path.join(OUT, 'assets', 'style.css'));
 await copyFile(path.join(ROOT, 'src', 'app.js'), path.join(OUT, 'assets', 'app.js'));
 await copyFile(path.join(ROOT, 'src', 'favicon.svg'), path.join(OUT, 'favicon.svg'));
+// Caratteri serviti dal sito stesso: nessuna richiesta a Google Fonts, quindi nessun indirizzo IP dei visitatori a terzi.
+await mkdir(path.join(OUT, 'assets', 'fonts'), { recursive: true });
+for (const f of await readdir(path.join(ROOT, 'src', 'fonts'))) await copyFile(path.join(ROOT, 'src', 'fonts', f), path.join(OUT, 'assets', 'fonts', f));
 await writeFile(path.join(OUT, 'assets', 'bricks-light.svg'), patternTile(false));
 await writeFile(path.join(OUT, 'assets', 'bricks-dark.svg'), patternTile(true));
 
@@ -771,6 +795,7 @@ for (const lang of LANGS) {
   for (const d of DISCIPLINE) await put(pageFile(lang, `${d.slug}/index.html`), categoryPage(c1, { slug: d.slug, key: d.key, label: d[lang].label, h1: d[lang].h1, intro: T[lang].discIntro(d[lang].noun) }, open.filter(b => b.discipline.includes(d.key)), { disc: false }, open, opere));
   for (const s of SPECIALI) await put(pageFile(lang, `${s.slug}/index.html`), categoryPage(c1, { slug: s.slug, key: null, ...s[lang] }, open.filter(s.test), {}, open));
   await put(pageFile(lang, 'bandi-scaduti/index.html'), archivePage(c1, closed));
+  await put(pageFile(lang, 'privacy/index.html'), privacyPage(c1));
   for (const b of bandi) await put(pageFile(lang, `bando/${b.slug}/index.html`), bandoPage(c2, b, open));
   for (const o of opere) await put(pageFile(lang, `opera/${o.slug}/index.html`), operaPage(c2, o, opere, open));
 
@@ -785,7 +810,7 @@ await put('404.html', layout(ctx('it', 0), { title: T.it.nfTitle, description: T
   body: `<section class="hero hero-compact"><h1>${T.it.nfH1}</h1><p class="lede">${T.it.nfP(SITE + '/', SITE + '/bandi/')}</p><p class="lede" lang="en">${T.en.nfH1} ${T.en.nfP(SITE + '/en/', SITE + '/en/bandi/')}</p></section>` }));
 
 const hasOpen = test => open.some(test);
-const paths = ['', 'bandi', 'carica-la-tua-opera',
+const paths = ['', 'bandi', 'carica-la-tua-opera', 'privacy',
   ...TIPI.filter(x => hasOpen(b => b.tipo === x.key)).map(x => x.slug),
   ...DISCIPLINE.filter(d => hasOpen(b => b.discipline.includes(d.key))).map(d => d.slug),
   ...SPECIALI.filter(s => hasOpen(s.test)).map(s => s.slug),

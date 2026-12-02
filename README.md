@@ -24,6 +24,12 @@ Il pannello amministratore è in Notion, pagina **Pannello THE WALL** (dentro "F
 - chi gestisce mette Confermato o Scartato; per i Confermati Claude prepara in Gmail una bozza con il link per caricare le opere (non la invia);
 - le opere caricate finiscono in **Opere — THE WALL**, collegate alla scheda dell'artista: si spunta il consenso e si mette Pubblicata.
 
+## Privacy e cookie
+
+Il sito non usa cookie né strumenti di tracciamento, quindi non serve il banner dei cookie: basta l'informativa su `/privacy/` (link nel piè di pagina). Anche i caratteri sono ospitati sul sito (`src/fonts`), così le visite non passano da Google Fonts.
+- L'indirizzo per le richieste privacy va in `site.config.json` → `"privacyContact"`.
+- **Se un giorno si aggiungono statistiche, video incorporati, mappe o pixel social**, la pagina privacy va aggiornata e per i servizi che tracciano serve il consenso (banner). Meglio scegliere statistiche senza cookie.
+
 ## Italiano e inglese
 
 - Italiano alla radice (`/bandi/`), inglese sotto `/en/` (`/en/bandi/`): stessi indirizzi, con il pulsante **IT / EN** in alto che porta alla stessa pagina nell'altra lingua. Google riceve i collegamenti tra le due versioni (hreflang) e la sitemap le contiene tutte e due.
