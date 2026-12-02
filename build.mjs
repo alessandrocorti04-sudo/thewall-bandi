@@ -18,6 +18,8 @@ const TODAY = process.env.TODAY || new Intl.DateTimeFormat('en-CA', { timeZone: 
 const EMAIL = (cfg.email || '').trim();
 const FORM = (cfg.uploadFormUrl || '').trim();
 const PRIVACY_CONTACT = (cfg.privacyContact || '').trim();
+// Statistiche senza cookie (GoatCounter): basta il codice del sito, per esempio "thewall" per thewall.goatcounter.com
+const STATS = (cfg.goatcounterCode || '').trim().replace(/[^a-z0-9-]/gi, '');
 const PRIVACY_DATE = '2026-12-02'; // da aggiornare quando cambia il testo della pagina privacy
 const LANGS = ['it', 'en'];
 
@@ -315,6 +317,7 @@ ${body}
 </main>
 ${footer(c)}
 <script src="${c.a('assets/app.js')}" defer></script>
+${STATS ? `<script data-goatcounter="https://${STATS}.goatcounter.com/count" async src="${c.a('assets/count.js')}"></script>` : ''}
 </body>
 </html>`;
 }
@@ -390,40 +393,52 @@ ${list.map(o => work(c, o)).join('\n')}
 </div>`;
 }
 
-// ---- filtri bandi
+// ---- ricerca e filtri bandi
+// Un pannello unico: barra di ricerca grande, filtri veloci, e "Tipo e disciplina" che su telefono si apre a tutto schermo.
 
-function filters(c, list, { tipo = true, disc = true } = {}) {
+function finder(c, list, { tipo = true, disc = true, big = false } = {}) {
   const { t, lang } = c;
   const present = (key, vals) => vals.filter(v => list.some(b => key === 'tipo' ? b.tipo === v.key : b.discipline.includes(v.key)));
-  const group = (label, vals, attr) => `<div class="fgroup" role="group" aria-label="${label}">
-    <span class="flabel">${label}</span>
-    <button type="button" class="chip" data-f="${attr}" data-v="" aria-pressed="true">${t.all}</button>
-    ${vals.map(v => `<button type="button" class="chip" data-f="${attr}" data-v="${esc(v.key)}" aria-pressed="false">${esc(v[lang].label)}</button>`).join('')}
-  </div>`;
-  return `<div class="filters" data-filters>
-  <div class="frow">
-    <label class="search" for="q"><span class="sr">${t.searchLabel}</span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="${esc(t.searchPh)}" autocomplete="off">
-    </label>
-    <div class="toggles">
-      <button type="button" class="chip toggle" data-t="gratis" aria-pressed="false">${t.fFree}</button>
-      <button type="button" class="chip toggle" data-t="italia" aria-pressed="false">${t.fItaly}</button>
-      <button type="button" class="chip toggle" data-t="giovani" aria-pressed="false">${t.fYoung}</button>
-    </div>
+  const soon = list.filter(b => b.giorni !== null && b.giorni <= cfg.urgentDays).length;
+  const group = (label, vals, attr) => `<fieldset class="fgroup">
+      <legend class="flabel">${label}</legend>
+      <div class="fchips">
+        <button type="button" class="chip" data-f="${attr}" data-v="" data-label="" aria-pressed="true">${t.all}</button>
+        ${vals.map(v => `<button type="button" class="chip${v.color ? ' tc-' + v.color : ''}" data-f="${attr}" data-v="${esc(v.key)}" data-label="${esc(v[lang].label)}" aria-pressed="false">${esc(v[lang].label)}</button>`).join('')}
+      </div>
+    </fieldset>`;
+  const quick = [['gratis', t.fFree], ['italia', t.fItaly], ['giovani', t.fYoung], ...(soon ? [['presto', t.fSoon]] : [])];
+  return `<div class="finder${big ? ' finder-big' : ''}" data-filters data-days="${cfg.urgentDays}"
+  data-show-one="${esc(t.showN(1))}" data-show-many="${esc(t.showN(2).replace('2', '{n}'))}" data-remove="${esc(t.removeF)}" data-search-for="${esc(t.searchFor)}">
+  <form class="finder-search" role="search" action="" data-search-form>
+    <label for="q" class="sr">${t.searchLabel}</label>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" name="q" type="search" placeholder="${esc(t.searchPh)}" autocomplete="off" enterkeyhint="search">
+    <button type="button" class="finder-clear" data-clear aria-label="${esc(t.clearQ)}" hidden>×</button>
+  </form>
+  <div class="quick" role="group" aria-label="${esc(t.quickAria)}">
+    ${quick.map(([k, l]) => `<button type="button" class="chip chip-quick toggle" data-t="${k}" data-label="${esc(l)}" aria-pressed="false">${l}</button>`).join('')}
+    <button type="button" class="chip chip-more" data-open-filters aria-expanded="false" aria-controls="filtri">${t.filtersBtn}<span class="more-n" data-more-n hidden></span></button>
+  </div>
+  <div class="finder-more" id="filtri" data-sheet>
+    <div class="sheet-head"><h2>${t.filtersH}</h2><button type="button" class="sheet-x" data-close-filters aria-label="${esc(t.closeF)}">×</button></div>
+    ${tipo ? group(t.gTipo, present('tipo', TIPI), 'tipo') : ''}
+    ${disc ? group(t.gDisc, present('disc', DISCIPLINE), 'disc') : ''}
     <label class="sort" for="ordina">${t.sort}
       <select id="ordina"><option value="scad">${t.sortDeadline}</option><option value="added">${t.sortAdded}</option></select>
     </label>
+    <div class="sheet-foot"><button type="button" class="btn sheet-show" data-close-filters data-show-btn>${t.showN(list.length)}</button></div>
   </div>
-  ${tipo ? group(t.gTipo, present('tipo', TIPI), 'tipo') : ''}
-  ${disc ? group(t.gDisc, present('disc', DISCIPLINE), 'disc') : ''}
 </div>`;
 }
 
-function bandiWall(c, list, opts) {
+function bandiResults(c, list) {
   const { t } = c;
-  return `${filters(c, list, opts)}
-<p class="result" aria-live="polite"><span data-count>${list.length}</span> <span data-count-label data-one="${esc(t.oneOpen)}" data-many="${esc(t.manyOpen)}">${list.length === 1 ? t.oneOpen : t.manyOpen}</span></p>
+  return `<div class="result-bar">
+  <p class="result" aria-live="polite"><span data-count>${list.length}</span> <span data-count-label data-one="${esc(t.oneOpen)}" data-many="${esc(t.manyOpen)}">${list.length === 1 ? t.oneOpen : t.manyOpen}</span></p>
+  <div class="active" data-active></div>
+  <button type="button" class="link-reset" data-reset hidden>${t.resetAll}</button>
+</div>
 <div class="wall" data-wall>
 ${list.map(b => brick(c, b)).join('\n')}
 </div>
@@ -431,6 +446,10 @@ ${list.map(b => brick(c, b)).join('\n')}
   <p>${t.emptyFilter}</p>
   <button type="button" class="btn btn-ghost" data-reset>${t.resetBtn}</button>
 </div>`;
+}
+
+function bandiWall(c, list, opts) {
+  return `${finder(c, list, opts)}\n${bandiResults(c, list)}`;
 }
 
 function rulesBlock(c) {
@@ -453,7 +472,7 @@ function uploadBlock(c, { headingTag = 'h2', id = 'carica' } = {}) {
       <p class="upload-lede">${t.upLede}</p>
       <ol class="steps">${t.upSteps.map(s => `<li>${s}</li>`).join('')}</ol>
       ${FORM
-        ? `<p class="upload-cta"><a class="btn btn-accent" href="${esc(FORM)}" target="_blank" rel="noopener">${t.upBtn} <span aria-hidden="true">↗</span></a>${t.upFormNote ? `<small>${t.upFormNote}</small>` : ''}</p>`
+        ? `<p class="upload-cta"><a class="btn btn-accent" href="${esc(FORM)}" target="_blank" rel="noopener" data-goatcounter-click="candidatura-${c.lang}" data-goatcounter-title="Candidati">${t.upBtn} <span aria-hidden="true">↗</span></a>${t.upFormNote ? `<small>${t.upFormNote}</small>` : ''}</p>`
         : `<p class="upload-cta"><span class="btn btn-ghost" aria-disabled="true">${t.upBtn}</span><small>${t.upPending}</small></p>`}
     </div>
     <div class="upload-rules">
@@ -549,25 +568,21 @@ function bandiPage(c, open) {
   const urgent = open.filter(b => b.giorni !== null && b.giorni <= cfg.urgentDays);
   const gratis = open.filter(b => b.quota === 0).length;
   const body = `
-<section class="hero hero-compact">
+<section class="hero hero-compact hero-finder">
   <p class="eyebrow"><span class="dot" aria-hidden="true"></span>${t.updated} ${c.date(TODAY, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
   <h1>${t.bandiH1}</h1>
-  <p class="lede">${t.bandiLede}</p>
   <p class="stats">${t.statsBandi(open.length, gratis, urgent.length, cfg.urgentDays)}</p>
+  ${finder(c, open, { big: true })}
 </section>
-${urgent.length ? `<section class="band band-urgent" aria-labelledby="urgenti">
-  <div class="band-head"><h2 id="urgenti">${t.urgentH(cfg.urgentDays)}</h2><a href="${c.u('in-scadenza')}">${t.urgentAll}</a></div>
-  <div class="strip">${urgent.map(b => brick(c, b)).join('\n')}</div>
-</section>` : ''}
-<section class="band" aria-labelledby="tutti">
-  <div class="band-head"><h2 id="tutti">${t.allH}</h2></div>
-  ${bandiWall(c, open)}
+<section class="band" id="risultati" aria-label="${esc(t.allH)}">
+  ${bandiResults(c, open)}
 </section>
 <section class="band band-split">
   ${rulesBlock(c)}
   <div>
     <p class="eyebrow">${t.dailyEyebrow}</p>
     <h3>${t.dailyH}</h3>
+    <p>${t.bandiLede}</p>
     <p>${t.dailyP(`<a href="${c.u('bandi-scaduti')}">${t.dailyArchive}</a>`)}</p>
   </div>
 </section>`;
@@ -642,7 +657,7 @@ function bandoPage(c, b, open) {
         ${fact(t.fAge, esc(b.eta ? c.eta(b.eta) : t.notStated))}
         ${b.offre.length ? fact(t.fOffers, b.offre.map(o => esc(c.offre(o))).join(', ')) : ''}
       </dl>
-      ${b.link ? `<a class="btn btn-official" href="${esc(b.link)}" target="_blank" rel="noopener nofollow">${t.goOfficial} <span aria-hidden="true">↗</span></a>` : ''}
+      ${b.link ? `<a class="btn btn-official" href="${esc(b.link)}" target="_blank" rel="noopener nofollow" data-goatcounter-click="bando-ufficiale/${b.slug}" data-goatcounter-title="${esc(b.titolo)}">${t.goOfficial} <span aria-hidden="true">↗</span></a>` : ''}
       <button type="button" class="btn btn-ghost btn-share" data-share data-title="${esc(b.titolo)}" data-copied="${esc(t.copied)}">${t.shareCall}</button>
       <p class="fine">${t.fine}</p>
     </aside>
@@ -718,12 +733,12 @@ function privacyPage(c) {
   const body = `
 <section class="hero hero-compact">
   <h1>${P.h1}</h1>
-  <p class="lede">${P.lede}</p>
+  <p class="lede">${STATS ? P.ledeStats : P.lede}</p>
   <p class="fine">${P.updated(c.date(PRIVACY_DATE))}</p>
 </section>
 <section class="band">
   <div class="legal">
-    ${P.sections.map(x => `<section><h2>${x.h}</h2>${x.p.map(q => `<p>${q}</p>`).join('')}</section>`).join('\n    ')}
+    ${(STATS ? [...P.sectionsStats, ...P.sections.slice(2)] : P.sections).map(x => `<section><h2>${x.h}</h2>${x.p.map(q => `<p>${q}</p>`).join('')}</section>`).join('\n    ')}
     <section><h2>${P.whoH}</h2><p>${contact}</p></section>
   </div>
 </section>`;
@@ -765,6 +780,7 @@ await rm(OUT, { recursive: true, force: true });
 await mkdir(path.join(OUT, 'assets'), { recursive: true });
 await copyFile(path.join(ROOT, 'src', 'style.css'), path.join(OUT, 'assets', 'style.css'));
 await copyFile(path.join(ROOT, 'src', 'app.js'), path.join(OUT, 'assets', 'app.js'));
+if (STATS) await copyFile(path.join(ROOT, 'src', 'count.js'), path.join(OUT, 'assets', 'count.js'));
 await copyFile(path.join(ROOT, 'src', 'favicon.svg'), path.join(OUT, 'favicon.svg'));
 // Caratteri serviti dal sito stesso: nessuna richiesta a Google Fonts, quindi nessun indirizzo IP dei visitatori a terzi.
 await mkdir(path.join(OUT, 'assets', 'fonts'), { recursive: true });

@@ -107,6 +107,17 @@ export const T = {
         { h: 'I tuoi diritti', p: [
           'Puoi chiederci di vedere, correggere o cancellare i tuoi dati, e di limitarne o contestarne l\'uso (articoli 15-22 del GDPR). Se pensi che li trattiamo in modo scorretto puoi rivolgerti al <a href="https://www.garanteprivacy.it" rel="noopener">Garante per la protezione dei dati personali</a>.'] },
       ],
+      ledeStats: 'In breve: questo sito non usa cookie e non ti traccia. Contiamo solo le visite, in forma anonima e senza dati personali.',
+      sectionsStats: [
+        { h: 'Cookie e tracciamento', p: [
+          'Il sito non installa cookie e non usa strumenti di tracciamento: niente pubblicità, niente profilazione. Per questo non ti chiediamo nessun consenso e non vedi nessun banner.',
+          'Anche i caratteri tipografici sono serviti da questo sito: la tua visita non passa da Google.'] },
+        { h: 'Statistiche anonime', p: [
+          'Per sapere quante persone leggono i bandi usiamo <a href="https://www.goatcounter.com" rel="noopener">GoatCounter</a>, un servizio di statistiche senza cookie. A ogni pagina vista registra l\'indirizzo della pagina, il sito da cui arrivi, il tipo di browser e dispositivo, le dimensioni dello schermo e il paese ricavato in modo approssimativo; contiamo anche i clic su "Vai al bando ufficiale" e sul pulsante di candidatura.',
+          'GoatCounter non salva il tuo indirizzo IP e non mette nulla nel tuo browser: per riconoscere una visita usa un codice temporaneo che resta in memoria al massimo 8 ore e non viene mai scritto su disco. Vediamo solo totali, mai le singole persone.'] },
+        { h: 'Chi ospita il sito', p: [
+          'Il sito è ospitato su GitHub Pages, un servizio di GitHub, Inc. Come ogni server, per mostrarti le pagine riceve il tuo indirizzo IP, e GitHub dichiara di registrarlo e conservarlo per motivi di sicurezza. Noi non abbiamo accesso a questi dati. I dettagli sono nell\'<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">informativa di GitHub</a>.'] },
+      ],
       whoH: 'Chi siamo e come scriverci',
       contact: e => `THE WALL. Per qualsiasi domanda su questa pagina o sui tuoi dati scrivi a <a href="mailto:${e}">${e}</a>.`,
       contactPending: 'THE WALL. L\'indirizzo a cui scrivere per le richieste sulla privacy sarà indicato qui a breve.',
@@ -143,9 +154,13 @@ export const T = {
     dailyEyebrow: 'Ogni mattina', dailyH: 'Il muro dei bandi si aggiorna da solo.',
     dailyP: a => `I bandi nuovi compaiono al mattino, quelli scaduti passano nell'${a}. Molti tornano ogni anno con date simili.`, dailyArchive: 'archivio',
     // filtri
-    searchLabel: 'Cerca un bando', searchPh: 'Cerca: murales, fotografia, Parigi, residenza…',
-    fFree: 'Gratis', fItaly: 'In Italia', fYoung: "Con limite d'età", sort: 'Ordina', sortDeadline: 'Scadenza più vicina', sortAdded: 'Ultimi aggiunti',
-    gTipo: 'Tipo', gDisc: 'Disciplina', all: 'Tutti', allF: 'Tutte',
+    searchLabel: 'Cerca un bando', searchPh: 'Es. murales, residenza, Milano',
+    findH: 'Trova il tuo bando', quickAria: 'Filtri veloci', fSoon: 'Scadono entro 7 giorni',
+    filtersBtn: 'Tipo e disciplina', filtersH: 'Filtra i bandi', closeF: 'Chiudi', clearQ: 'Cancella la ricerca',
+    showN: n => n === 1 ? 'Mostra 1 bando' : `Mostra ${n} bandi`, resetAll: 'Azzera tutto', removeF: 'Togli il filtro',
+    searchFor: 'Ricerca:',
+    fFree: 'Gratuiti', fItaly: 'In Italia', fYoung: 'Per giovani artisti', sort: 'Ordina', sortDeadline: 'Scadenza più vicina', sortAdded: 'Ultimi aggiunti',
+    gTipo: 'Che tipo di bando', gDisc: 'La tua disciplina', all: 'Tutti', allF: 'Tutte',
     oneOpen: 'bando aperto', manyOpen: 'bandi aperti',
     emptyFilter: "<strong>Nessun bando con questi filtri.</strong> Togli un filtro oppure cerca con un'altra parola.", resetBtn: 'Mostra tutti i bandi',
     worksFilterAria: 'Filtra le opere per disciplina',
@@ -209,6 +224,17 @@ export const T = {
         { h: 'Your rights', p: [
           'You can ask us to see, correct or delete your data, and to restrict or object to its use (GDPR articles 15-22). If you think we handle it wrongly you can complain to the Italian data protection authority, the <a href="https://www.garanteprivacy.it" rel="noopener">Garante per la protezione dei dati personali</a>.'] },
       ],
+      ledeStats: 'In short: this site uses no cookies and does not track you. We only count visits, anonymously and without personal data.',
+      sectionsStats: [
+        { h: 'Cookies and tracking', p: [
+          'The site sets no cookies and uses no tracking tools: no advertising, no profiling. That is why we ask for no consent and you see no banner.',
+          'The fonts are served by this site too: your visit does not go through Google.'] },
+        { h: 'Anonymous statistics', p: [
+          'To know how many people read the open calls we use <a href="https://www.goatcounter.com" rel="noopener">GoatCounter</a>, a statistics service without cookies. For each page view it records the page address, the site you came from, your browser and device type, screen size and a rough country; we also count clicks on "Go to the official call" and on the apply button.',
+          'GoatCounter does not store your IP address and puts nothing in your browser: to recognise a visit it uses a temporary code kept in memory for at most 8 hours and never written to disk. We only see totals, never individual people.'] },
+        { h: 'Who hosts the site', p: [
+          'The site is hosted on GitHub Pages, a service of GitHub, Inc. Like any server, it receives your IP address in order to show you the pages, and GitHub states that it logs and stores it for security purposes. We have no access to that data. Details are in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub\'s privacy statement</a>.'] },
+      ],
       whoH: 'Who we are and how to reach us',
       contact: e => `THE WALL. For any question about this page or your data, write to <a href="mailto:${e}">${e}</a>.`,
       contactPending: 'THE WALL. The address for privacy requests will be listed here shortly.',
@@ -241,9 +267,13 @@ export const T = {
     rules: ['Calls whose only prize is an online show or a paid catalogue.', 'Entry fees above 50 euros without a cash prize, a physical show or a real residency.', 'Competitions that require you to give up rights or ownership of the work to take part.', 'Calls with no identifiable organiser behind them.'],
     dailyEyebrow: 'Every morning', dailyH: 'The wall of calls updates itself.',
     dailyP: a => `New calls appear in the morning, closed ones move to the ${a}. Many come back every year with similar dates.`, dailyArchive: 'archive',
-    searchLabel: 'Search the calls', searchPh: 'Search: murals, photography, Paris, residency…',
-    fFree: 'Free', fItaly: 'In Italy', fYoung: 'With age limit', sort: 'Sort', sortDeadline: 'Closest deadline', sortAdded: 'Recently added',
-    gTipo: 'Type', gDisc: 'Discipline', all: 'All', allF: 'All',
+    searchLabel: 'Search the calls', searchPh: 'e.g. murals, residency, Milan',
+    findH: 'Find your open call', quickAria: 'Quick filters', fSoon: 'Closing within 7 days',
+    filtersBtn: 'Type and discipline', filtersH: 'Filter the calls', closeF: 'Close', clearQ: 'Clear the search',
+    showN: n => n === 1 ? 'Show 1 call' : `Show ${n} calls`, resetAll: 'Clear all', removeF: 'Remove filter',
+    searchFor: 'Search:',
+    fFree: 'Free', fItaly: 'In Italy', fYoung: 'For young artists', sort: 'Sort', sortDeadline: 'Closest deadline', sortAdded: 'Recently added',
+    gTipo: 'Type of call', gDisc: 'Your discipline', all: 'All', allF: 'All',
     oneOpen: 'open call', manyOpen: 'open calls',
     emptyFilter: '<strong>No calls match these filters.</strong> Remove a filter or try another word.', resetBtn: 'Show all calls',
     worksFilterAria: 'Filter works by discipline',

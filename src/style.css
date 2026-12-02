@@ -321,8 +321,7 @@ main, .site-foot, .nav { max-width: var(--max); margin-inline: auto; }
 .crumbs { justify-self: start; background: var(--bg); padding: 6px 12px; border-radius: 10px; }
 .band-head h2, .band-head a, .band-note { background: var(--bg); padding: 4px 12px; border-radius: 10px; }
 .band-head h2 { margin-left: -12px; }
-.filters, .result, .empty, .work-cap { background: var(--bg); border-radius: 14px; }
-.filters { padding: 12px; }
+.result, .empty, .work-cap { background: var(--bg); border-radius: 14px; }
 .result { justify-self: start; padding: 4px 10px; }
 .work-cap { padding: 8px 10px 9px; margin-top: 6px; border-radius: 10px; }
 .featured .work-cap { margin: 0; background: linear-gradient(to top, rgba(0,0,0,.62), rgba(0,0,0,0)); }
@@ -380,3 +379,64 @@ main, .site-foot, .nav { max-width: var(--max); margin-inline: auto; }
 .legal h2 { font-size: 20px; }
 .legal p { font-size: 16px; max-width: 68ch; }
 .foot-nocookie { margin-top: -18px; }
+
+/* ================================================================ ricerca bandi
+   Barra grande in cima a /bandi/, filtri veloci, "Tipo e disciplina" sotto (computer) o a tutto schermo (telefono). */
+.finder { display: grid; gap: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 22px; padding: clamp(14px, 2.4vw, 22px); box-shadow: var(--shadow); }
+.hero-finder { gap: 14px; }
+.hero-finder .finder { margin-top: 10px; border: 0; box-shadow: none; padding: 0; background: transparent; }
+.finder-search { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 2px solid transparent; border-radius: 999px; padding: 0 10px 0 20px; min-width: 0; transition: border-color .15s, background .15s; }
+.finder-search:focus-within { border-color: var(--accent); background: var(--bg); }
+.finder-search svg { width: 22px; height: 22px; fill: none; stroke: var(--fg); stroke-width: 2.2; flex: none; }
+.finder-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg); font: 400 17px/1.2 var(--body); padding: 15px 0; outline: none; }
+.finder-search input::placeholder { color: var(--muted); }
+.finder-search input::-webkit-search-cancel-button { display: none; }
+.finder-big .finder-search input { font-size: clamp(17px, 2vw, 21px); padding-block: clamp(16px, 2vw, 21px); }
+.finder-big .finder-search svg { width: 26px; height: 26px; }
+.finder-clear { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--line); color: var(--fg); font: 400 22px/1 var(--body); cursor: pointer; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.finder .chip { font-size: 14px; padding: 10px 16px; }
+.finder-big .chip { font-size: 15px; padding: 11px 18px; }
+.chip-quick[aria-pressed="true"]::before { content: "✓ "; }
+.chip-more { display: inline-flex; align-items: center; gap: 8px; border-style: dashed; }
+.chip-more::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .2s; }
+.finder.is-open .chip-more::after { transform: rotate(-135deg) translateY(-1px); }
+.chip-more.is-on { border-style: solid; border-color: var(--fg); }
+.more-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 700 12px/1 var(--body); }
+
+.finder-more { display: none; gap: 16px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.finder.is-open .finder-more { display: grid; }
+.sheet-head, .sheet-foot { display: none; }
+.fgroup { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+.flabel { font: 700 15px/1.2 var(--display); letter-spacing: -0.01em; text-transform: none; color: var(--fg); width: auto; padding: 0; }
+.fchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fchips .chip[class*="tc-"] { box-shadow: inset 4px 0 0 var(--tc); padding-left: 18px; }
+.fchips .chip[class*="tc-"][aria-pressed="true"] { box-shadow: none; }
+.sort { font-size: 14px; }
+.sort select { background: var(--surface); padding: 10px 14px; font-size: 15px; }
+
+.result-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.result-bar .result { font-size: 16px; padding: 6px 12px; }
+.active { display: contents; }
+.active-chip { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 10px 8px 14px; background: var(--fg); color: var(--bg); font: 600 13px/1 var(--body); cursor: pointer; }
+.active-chip span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(127,127,127,.35); font-size: 14px; }
+.link-reset { border: 0; background: var(--bg); color: var(--fg); text-decoration: underline; font: 600 13px/1 var(--body); padding: 9px 10px; border-radius: 999px; cursor: pointer; }
+
+/* telefono: "Tipo e disciplina" diventa un pannello a tutto schermo con il pulsante "Mostra N bandi" */
+@media (max-width: 760px) {
+  .finder-search input { font-size: 17px; }
+  .quick { gap: 8px; }
+  .finder .quick .chip { padding: 10px 14px; font-size: 14px; }
+  .finder .quick .chip-more { order: -1; width: 100%; justify-content: center; border-style: solid; background: var(--surface); font-weight: 600; padding-block: 13px; font-size: 15px; }
+  .finder.is-open .finder-more {
+    position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; border: 0; gap: 22px; align-content: start;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) max(18px, env(safe-area-inset-right, 0px)) 0 max(18px, env(safe-area-inset-left, 0px));
+  }
+  .finder.is-open .sheet-head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--bg); padding-block: 8px; z-index: 1; }
+  .sheet-head h2 { font-size: 22px; }
+  .sheet-x { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 400 26px/1 var(--body); cursor: pointer; }
+  .finder.is-open .sheet-foot { display: block; position: sticky; bottom: 0; background: var(--bg); padding: 12px 0 calc(env(safe-area-inset-bottom, 0px) + 14px); border-top: 1px solid var(--line); }
+  .sheet-show { width: 100%; justify-content: center; padding-block: 17px; font-size: 16px; }
+  .finder .fchips .chip { font-size: 16px; padding: 12px 18px; }
+}
+html.sheet-lock, html.sheet-lock body { overflow: hidden; }
