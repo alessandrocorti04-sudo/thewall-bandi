@@ -15,11 +15,14 @@ Sito pubblico con due parti, entrambe lette da Notion e ricostruite ogni mattina
 
 Il database delle opere va collegato alla connessione Notion "THE WALL sito" una volta sola (`•••` → Connessioni). Se non è collegato, il sito esce lo stesso ma senza opere, e nel log di Actions compare un avviso.
 
-## Carica la tua opera (modulo per gli artisti)
+## Candidature degli artisti e pannello
 
-La pagina `/carica-la-tua-opera/` (e un blocco in home) manda gli artisti al **modulo Notion "Carica la tua opera"** del database Opere. Le risposte arrivano come righe nuove: si controllano, si spunta il consenso e si mette **Pubblicata**.
+La pagina `/carica-la-tua-opera/` (e un blocco in home) porta al **modulo Google "Candidatura artisti"**. Il link è in `site.config.json` → `"uploadFormUrl"`.
 
-Per accendere il pulsante: condividi il modulo con "Chiunque abbia il link", copia il link e incollalo in `site.config.json` → `"uploadFormUrl"`. Finché è vuoto il pulsante resta grigio con la scritta "il modulo apre a breve".
+Il pannello amministratore è in Notion, pagina **Pannello THE WALL** (dentro "FOLLIA ARTE — regia"):
+- ogni mattina un task di Claude copia le nuove risposte del modulo nel database **Artisti** con Stato "Nuova candidatura";
+- chi gestisce mette Confermato o Scartato; per i Confermati Claude prepara in Gmail una bozza con il link per caricare le opere (non la invia);
+- le opere caricate finiscono in **Opere — THE WALL**, collegate alla scheda dell'artista: si spunta il consenso e si mette Pubblicata.
 
 ## Italiano e inglese
 
