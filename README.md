@@ -31,6 +31,14 @@ Il sito non usa cookie né strumenti di tracciamento, quindi non serve il banner
 - **Statistiche senza cookie (GoatCounter)**: si accendono scrivendo il codice del sito in `site.config.json` → `"goatcounterCode"` (es. `"thewall"` per thewall.goatcounter.com). Lo script è servito dal sito (`src/count.js`), conta le pagine viste e i clic su "Vai al bando ufficiale" e "Candidati ora"; la pagina privacy si aggiorna da sola. Per non contare le proprie visite: aprire una volta il sito con `#toggle-goatcounter` in fondo all'indirizzo.
 - **Se un giorno si aggiungono video incorporati, mappe o pixel social**, la pagina privacy va aggiornata e per i servizi che tracciano serve il consenso (banner). Meglio scegliere statistiche senza cookie.
 
+## Pagine per regione e per mese (per Google)
+
+- `/bandi-arte-<regione>/` (es. `/bandi-arte-lombardia/`) e l'indice `/bandi-per-regione/`. La regione viene dalla colonna Notion **Regione**; se è vuota il sito la ricava dalla città dell'ente (`regioni.mjs`). "Più regioni" = bandi nazionali, mostrati in tutte le pagine regione.
+- `/scadenze/<mese-anno>/` (es. `/scadenze/gennaio-2027/`) e l'indice `/scadenze/`.
+- Le pagine con meno di 3 bandi aperti esistono ma non vanno su Google (`noindex`) e non stanno nella sitemap, finché non si riempiono.
+- Ogni pagina bando rimanda alla sua regione e al suo mese. In home, finché il muro ha meno di 12 opere, si parte dai bandi; da 12 opere in su si parte dal muro.
+- Anteprima per i link condivisi: `src/og-thewall.png` e `src/og-thewall-en.png`.
+
 ## Ricerca dei bandi
 
 In cima a `/bandi/` c'è la barra di ricerca grande, i filtri veloci (Gratuiti, In Italia, Per giovani artisti, Scadono entro 7 giorni) e "Tipo e disciplina", che su telefono si apre a tutto schermo. I filtri scelti finiscono nell'indirizzo, quindi una ricerca si può condividere: per esempio `/bandi/?q=residenza&gratis=1`. Il tasto `/` porta il cursore nella ricerca.
