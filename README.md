@@ -31,6 +31,14 @@ Il sito non usa cookie né strumenti di tracciamento, quindi non serve il banner
 - **Statistiche senza cookie (GoatCounter)**: si accendono scrivendo il codice del sito in `site.config.json` → `"goatcounterCode"` (es. `"thewall"` per thewall.goatcounter.com). Lo script è servito dal sito (`src/count.js`), conta le pagine viste e i clic su "Vai al bando ufficiale" e "Candidati ora"; la pagina privacy si aggiorna da sola. Per non contare le proprie visite: aprire una volta il sito con `#toggle-goatcounter` in fondo all'indirizzo.
 - **Se un giorno si aggiungono video incorporati, mappe o pixel social**, la pagina privacy va aggiornata e per i servizi che tracciano serve il consenso (banner). Meglio scegliere statistiche senza cookie.
 
+## Bandi anche su officialthewall.com (sito del socio)
+
+Ogni mattina, dopo la build, `sync-supabase.mjs` scrive i bandi aperti di Notion nella tabella `bandi` del database Supabase di officialthewall.com.
+- Un bando che il socio ha già (stesso link, oppure stesso sito o stessa scadenza con titolo simile) non viene aggiunto.
+- Le righe scritte da qui hanno `fonte = "agente THE WALL"`: vengono aggiornate quando cambia qualcosa in Notion e nascoste (`pubblicato = false`) se il bando diventa "Scartata". Le righe del socio non vengono mai toccate; niente viene mai cancellato.
+- Serve il segreto `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys → chiave segreta). Senza, il passo non fa nulla. L'indirizzo del database è in `site.config.json` → `supabaseUrl`.
+- Prova senza scrivere: `DRY_RUN=1 node sync-supabase.mjs` (con `SUPABASE_ROWS_FILE` e `BANDI_FILE` per lavorare su file locali).
+
 ## Pagine per regione e per mese (per Google)
 
 - `/bandi-arte-<regione>/` (es. `/bandi-arte-lombardia/`) e l'indice `/bandi-per-regione/`. La regione viene dalla colonna Notion **Regione**; se è vuota il sito la ricava dalla città dell'ente (`regioni.mjs`). "Più regioni" = bandi nazionali, mostrati in tutte le pagine regione.

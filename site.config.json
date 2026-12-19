@@ -11,5 +11,6 @@
   "notionOpereDatabaseId": "4295aea6db0681dab1f4eaea580b1043",
   "uploadFormUrl": "https://docs.google.com/forms/d/e/1FAIpQLSfl5pCqWKiD-lMNt6z0k-xA1ddNH7_Y2XanbIfgHVKkO9F22A/viewform",
   "privacyContact": "",
-  "goatcounterCode": ""
+  "goatcounterCode": "",
+  "supabaseUrl": "https://isqrgqmueukmufkcsvzs.supabase.co"
 }

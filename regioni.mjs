@@ -27,7 +27,7 @@ export const REGIONI = [
 export const PIU_REGIONI = 'Più regioni';
 
 // Parole che indicano una regione. Maiuscole volute: si cercano solo nomi propri.
-const WORDS = {
+export const WORDS = {
   'Lombardia': ['Lombardia', 'Milano', 'Bergamo', 'Bergamasca', 'Brescia', 'Como', 'Monza', 'Varese', 'Pavia', 'Cremona', 'Mantova', 'Lecco', 'Sondrio', 'Lodi', 'Valtellina'],
   'Lazio': ['Lazio', 'Roma', 'Viterbo', 'Latina', 'Frosinone', 'Rieti', 'Bellegra', 'Tivoli', 'Ostia'],
   'Piemonte': ['Piemonte', 'Torino', 'Torinese', 'Collegno', 'Novara', 'Asti', 'Cuneo', 'Alessandria', 'Biella', 'Vercelli', 'Langhe'],
@@ -80,3 +80,13 @@ export const MESI = {
   it: ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'],
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
 };
+
+// Il primo nome di città (non di regione) citato nel testo dell'ente: "Casa degli Artisti, Milano" -> "Milano"
+const REGION_NAMES = new Set(['Lombardia','Lazio','Piemonte','Veneto','Emilia-Romagna','Emilia','Romagna','Toscana','Campania','Sicilia','Puglia','Liguria','Sardegna','Friuli','Trentino','Alto Adige','Südtirol','Umbria','Marche','Abruzzo','Calabria','Basilicata','Molise',"Valle d'Aosta",'Bergamasca','Torinese','Langhe','Valtellina','Salento']);
+const CITY_RULES = [];
+for (const words of Object.values(WORDS)) for (const w of words) if (!REGION_NAMES.has(w)) CITY_RULES.push([w, new RegExp(`(^|[^\\p{L}])${esc(w)}(?![\\p{L}])`, 'u')]);
+export function cittaDi(text) {
+  let best = null, pos = Infinity;
+  for (const [w, re] of CITY_RULES) { const m = re.exec(text || ''); if (m && m.index < pos) { pos = m.index; best = w; } }
+  return best;
+}

@@ -1,5 +1,6 @@
 # Ricostruisce il sito dal database Notion ogni mattina e lo pubblica su GitHub Pages.
-# Segreto richiesto: NOTION_TOKEN (Settings → Secrets and variables → Actions).
+# Segreti: NOTION_TOKEN (obbligatorio) e SUPABASE_SECRET_KEY (facoltativo, per il sito del socio).
+# Si mettono in Settings → Secrets and variables → Actions.
 name: Aggiorna sito bandi
 
 on:
@@ -33,6 +34,14 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.base_url }}
         run: node build.mjs
+      # Porta gli stessi bandi anche sul sito del socio (officialthewall.com, database Supabase).
+      # Serve il segreto SUPABASE_SECRET_KEY; senza, il passo non fa nulla. Se fallisce, il sito esce lo stesso.
+      - name: Bandi anche su officialthewall.com
+        continue-on-error: true
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          VERBOSE: "1"
+        run: node sync-supabase.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
