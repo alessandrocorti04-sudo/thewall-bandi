@@ -163,7 +163,8 @@ for (const b of open) {
   const mine = bestOf(b, nostre);
   if (mine) {
     used.add(mine.id);
-    const diff = Object.fromEntries(Object.entries(row).filter(([k, v]) => k !== 'fonte' && k !== 'automatico' && mine[k] !== undefined && mine[k] !== v));
+    const diff = Object.fromEntries(Object.entries(row).filter(([k, v]) => k !== 'fonte' && k !== 'automatico' && mine[k] !== undefined && mine[k] !== v
+      && !(k === 'link' && normLink(v) === normLink(mine[k]))));
     if (Object.keys(diff).length) toUpdate.push({ id: mine.id, titolo: b.titolo, diff });
     continue;
   }
@@ -185,7 +186,35 @@ if (DRY || process.env.VERBOSE === '1') {
 if (DRY && process.env.DUMP_FILE) { const { writeFile } = await import('node:fs/promises'); await writeFile(process.env.DUMP_FILE, JSON.stringify(toInsert)); }
 if (DRY) process.exit(0);
 
-for (let i = 0; i < toInsert.length; i += 50) await sb('POST', 'bandi', toInsert.slice(i, i + 50), { Prefer: 'return=minimal' });
-for (const u of toUpdate) await sb('PATCH', `bandi?id=eq.${encodeURIComponent(u.id)}&fonte=eq.${encodeURIComponent(FONTE)}`, u.diff, { Prefer: 'return=minimal' });
-for (const r of toHide) await sb('PATCH', `bandi?id=eq.${encodeURIComponent(r.id)}&fonte=eq.${encodeURIComponent(FONTE)}`, { pubblicato: false }, { Prefer: 'return=minimal' });
+// Il sito del socio non accetta due bandi con lo stesso link: a un bando diverso che condivide il link
+// si aggiunge un'ancora (#titolo), che apre comunque la stessa pagina.
+const slug = t => strip(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const taken = new Set(theirs.map(r => (r.link || '').toLowerCase()));
+for (const r of toInsert) {
+  if (taken.has(r.link.toLowerCase())) r.link = `${r.link.replace(/#.*$/, '')}#${slug(r.titolo)}`;
+  taken.add(r.link.toLowerCase());
+}
+// A blocchi; se un blocco viene rifiutato si riprova uno per uno, così un solo bando non ferma gli altri
+let added = 0;
+const failed = [];
+for (let i = 0; i < toInsert.length; i += 50) {
+  const chunk = toInsert.slice(i, i + 50);
+  try { await sb('POST', 'bandi', chunk, { Prefer: 'return=minimal' }); added += chunk.length; }
+  catch {
+    for (const r of chunk) {
+      try { await sb('POST', 'bandi', [r], { Prefer: 'return=minimal' }); added++; }
+      catch (e) { failed.push(`${r.titolo}: ${e.message.slice(0, 160)}`); }
+    }
+  }
+}
+console.log(`  aggiunti: ${added}${failed.length ? ` · non accettati: ${failed.length}` : ''}`);
+for (const f of failed) console.log('  ! non accettato:', f);
+for (const u of toUpdate) {
+  try { await sb('PATCH', `bandi?id=eq.${encodeURIComponent(u.id)}&fonte=eq.${encodeURIComponent(FONTE)}`, u.diff, { Prefer: 'return=minimal' }); }
+  catch (e) { console.log('  ! aggiornamento non accettato:', u.titolo, e.message.slice(0, 160)); }
+}
+for (const r of toHide) {
+  try { await sb('PATCH', `bandi?id=eq.${encodeURIComponent(r.id)}&fonte=eq.${encodeURIComponent(FONTE)}`, { pubblicato: false }, { Prefer: 'return=minimal' }); }
+  catch (e) { console.log('  ! non nascosto:', r.titolo, e.message.slice(0, 160)); }
+}
 console.log('Sync Supabase: fatto.');
